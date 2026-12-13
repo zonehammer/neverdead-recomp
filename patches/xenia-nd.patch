@@ -4438,7 +4438,7 @@ index ffc8eeffa..951ccc55d 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7d1..1a27fcd04 100644
+index 0ec70a7d1..9ca582b3f 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -5100,11 +5100,33 @@ index 0ec70a7d1..1a27fcd04 100644
  
    // Create the pipeline (for this, need the actually used render target formats
    // from the render target cache), translating the shaders - doing this now to
-@@ -2169,6 +2684,13 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2161,6 +2676,20 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+   uint32_t draw_resolution_scale_x = texture_cache_->draw_resolution_scale_x();
+   uint32_t draw_resolution_scale_y = texture_cache_->draw_resolution_scale_y();
+   draw_util::ViewportInfo viewport_info;
++#if XE_WET_RUNTIME
++  // NeverDead reloads its depth into the EDRAM with a full-screen rectangle
++  // (pixel shader 3146A68C6E5681BA, colour written from the pixel position
++  // only). With resolution scaling, the half-pixel offset moves it right and
++  // down by half a guest pixel - a whole host pixel at 2x - so the left host
++  // column and the top host row were never written (the gap Xenia's resolve
++  // fill hack covers for copies). The game's 40-pixel depth half-swap put that
++  // column at x = 40, where the stale value failed the lights' depth test - a
++  // dark vertical line. Without the offset, the rectangle covers every pixel
++  // at any scale.
++  draw_util::nd_skip_half_pixel_offset =
++      pixel_shader &&
++      pixel_shader->ucode_data_hash() == UINT64_C(0x3146A68C6E5681BA);
++#endif
+   draw_util::GetHostViewportInfo(
+       regs, draw_resolution_scale_x, draw_resolution_scale_y, true,
+       D3D12_VIEWPORT_BOUNDS_MAX, D3D12_VIEWPORT_BOUNDS_MAX, false,
+@@ -2169,6 +2698,14 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
            render_target_cache_->depth_float24_convert_in_pixel_shader(),
        host_render_targets_used, pixel_shader && pixel_shader->writes_depth(),
        viewport_info);
 +#if XE_WET_RUNTIME
++  draw_util::nd_skip_half_pixel_offset = false;
 +  if (float squeeze = ShHudSqueeze(pixel_shader, nd_swap_count());
 +      squeeze != 1.0f) {
 +    viewport_info.ndc_scale[0] *= squeeze;
@@ -5114,7 +5136,7 @@ index 0ec70a7d1..1a27fcd04 100644
    draw_util::Scissor scissor;
    draw_util::GetScissor(regs, scissor);
    scissor.offset[0] *= draw_resolution_scale_x;
-@@ -2467,6 +2989,11 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2467,6 +3004,11 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
      }
    }
  
@@ -5126,7 +5148,7 @@ index 0ec70a7d1..1a27fcd04 100644
    return true;
  }
  
-@@ -2500,10 +3027,101 @@ bool D3D12CommandProcessor::IssueCopy() {
+@@ -2500,10 +3042,101 @@ bool D3D12CommandProcessor::IssueCopy() {
      return false;
    }
    uint32_t written_address, written_length;
@@ -5228,7 +5250,7 @@ index 0ec70a7d1..1a27fcd04 100644
    if (cvars::d3d12_readback_resolve &&
        !texture_cache_->IsDrawResolutionScaled() && written_length) {
      // Read the resolved data on the CPU.
-@@ -2663,6 +3281,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2663,6 +3296,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
        }
        frame_completed_ = frame;
      }
@@ -5250,7 +5272,7 @@ index 0ec70a7d1..1a27fcd04 100644
    }
  
    if (!submission_open_) {
-@@ -2672,6 +3305,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2672,6 +3320,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
      // end of the submission (when async pipeline creation requests are
      // fulfilled).
      deferred_command_list_.Reset();
@@ -5263,7 +5285,7 @@ index 0ec70a7d1..1a27fcd04 100644
  
      // Reset cached state of the command list.
      ff_viewport_update_needed_ = true;
-@@ -2790,6 +3429,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2790,6 +3444,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
      // destroyed between frames.
      SubmitBarriers();
  
@@ -5288,7 +5310,7 @@ index 0ec70a7d1..1a27fcd04 100644
      // TODO(Triang3l): Error checking.
  
      ID3D12CommandQueue* direct_queue = provider.GetDirectQueue();
-@@ -2840,6 +3497,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2840,6 +3512,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
        pix_capturing_ = false;
      }
      frame_open_ = false;
@@ -5314,7 +5336,7 @@ index 0ec70a7d1..1a27fcd04 100644
      // Submission already closed now, so minus 1.
      closed_frame_submissions_[(frame_current_++) % kQueueFrames] =
          GetCurrentSubmission() - 1;
-@@ -2882,6 +3558,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2882,6 +3573,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
    return true;
  }
  
@@ -5460,7 +5482,7 @@ index 0ec70a7d1..1a27fcd04 100644
  bool D3D12CommandProcessor::CanEndSubmissionImmediately() const {
    return !submission_open_ || !pipeline_cache_->IsCreatingPipelines();
  }
-@@ -4311,6 +5126,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
+@@ -4311,6 +5141,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
    return true;
  }
  
@@ -5636,7 +5658,7 @@ index 0ec70a7d1..1a27fcd04 100644
  ID3D12Resource* D3D12CommandProcessor::RequestReadbackBuffer(uint32_t size) {
    if (size == 0) {
      return nullptr;
-@@ -4359,6 +5343,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
+@@ -4359,6 +5358,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
    device->CreateShaderResourceView(gamma_ramp_buffer_.Get(), &desc, handle);
  }
  
@@ -23669,6 +23691,47 @@ index d1ede5ffa..dd86d42db 100644
    void CreationThread(size_t thread_index);
    void CreateQueuedPipelinesOnProcessorThread();
    std::mutex creation_request_lock_;
+diff --git a/src/xenia/gpu/draw_util.cc b/src/xenia/gpu/draw_util.cc
+index c0302f480..e217c3d70 100644
+--- a/src/xenia/gpu/draw_util.cc
++++ b/src/xenia/gpu/draw_util.cc
+@@ -39,6 +39,10 @@ namespace xe {
+ namespace gpu {
+ namespace draw_util {
+ 
++#if XE_WET_RUNTIME
++thread_local bool nd_skip_half_pixel_offset = false;
++#endif
++
+ bool IsRasterizationPotentiallyDone(const RegisterFile& regs,
+                                     bool primitive_polygonal) {
+   // TODO(Triang3l): Investigate EdramMode::kNoOperation better, with respect to
+@@ -342,6 +346,9 @@ void GetHostViewportInfo(const RegisterFile& regs,
+     offset_add_xy[1] += float(pa_sc_window_offset.window_y_offset);
+   }
+   if (cvars::half_pixel_offset &&
++#if XE_WET_RUNTIME
++      !nd_skip_half_pixel_offset &&
++#endif
+       pa_su_vtx_cntl.pix_center == xenos::PixelCenter::kD3DZero) {
+     offset_add_xy[0] += 0.5f;
+     offset_add_xy[1] += 0.5f;
+diff --git a/src/xenia/gpu/draw_util.h b/src/xenia/gpu/draw_util.h
+index deb1b76f9..f50ebc555 100644
+--- a/src/xenia/gpu/draw_util.h
++++ b/src/xenia/gpu/draw_util.h
+@@ -282,6 +282,11 @@ struct ViewportInfo {
+ // a viewport, plus values to multiply-add the returned position by, usable on
+ // host graphics APIs such as Direct3D 11+ and Vulkan, also forcing it to the
+ // Direct3D clip space with 0...W Z rather than -W...W.
++#if XE_WET_RUNTIME
++// NeverDead: set around GetHostViewportInfo for a draw that must not get the
++// Direct3D 9 half-pixel offset (see D3D12CommandProcessor::IssueDraw).
++extern thread_local bool nd_skip_half_pixel_offset;
++#endif
+ void GetHostViewportInfo(const RegisterFile& regs,
+                          uint32_t draw_resolution_scale_x,
+                          uint32_t draw_resolution_scale_y,
 diff --git a/src/xenia/gpu/dxbc_shader_translator.cc b/src/xenia/gpu/dxbc_shader_translator.cc
 index 96b7759e6..883089161 100644
 --- a/src/xenia/gpu/dxbc_shader_translator.cc
