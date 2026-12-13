@@ -1,4 +1,6 @@
-# NeverDead Recompiled
+# NeverDead Recompiled: Immortal Edition
+
+![NeverDead Recompiled: Immortal Edition](docs/banner.jpg)
 
 A native Windows port of **NeverDead** (Xbox 360, 2011, Rebellion / Konami), made by
 statically recompiling the game's PowerPC code into C++ with XenonRecomp and running it on
@@ -53,6 +55,7 @@ recompiled or booted yet.
 
 ## Credits
 
+- Art (icon, launcher banner, this page's banner): zonehammer.
 - [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) (hedge-dev): the recompiler.
 - [splatterhouse-PC](https://github.com/mattfj10/splatterhouse-PC) by mattfj10 (MIT):
   XenonRecomp fixes carried over from the Splatterhouse recomp.
