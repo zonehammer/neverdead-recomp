@@ -1,0 +1,21 @@
+// Visual styles (Common Controls 6) and DPI awareness.
+#include <winuser.h>
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "launcher.manifest"
+
+// The icon (also the window icon): launcher/game.ico, or your own
+// launcher/launcher.ico if it exists (CMake defines ND_LAUNCHER_ICON).
+#ifdef ND_LAUNCHER_ICON
+1 ICON "launcher.ico"
+#else
+1 ICON "game.ico"
+#endif
+
+// Version info (Properties > Details): one .rc serves both the launcher and setup.
+#if defined(ND_VI_SETUP)
+#define ND_VI_DESCRIPTION "NeverDead Recompiled Setup"
+#define ND_VI_FILENAME    "NeverDeadSetup.exe"
+#else
+#define ND_VI_DESCRIPTION "NeverDead Recompiled Launcher"
+#define ND_VI_FILENAME    "NeverDeadLauncher.exe"
+#endif
+#include "versioninfo.rc"

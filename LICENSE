@@ -1,0 +1,59 @@
+MIT License
+
+Copyright (c) 2026 zonehammer and the NeverDead Recompiled contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+This licence covers the NeverDead Recompiled source code in this repository (runtime/,
+launcher/, tools/, cmake/, config/, ci/ and the patch files in patches/). It does
+not cover:
+
+- NeverDead itself. The game, its code and its assets belong to their owners and are
+  not part of this repository; you need your own copy.
+- The third-party projects used as git submodules, which keep their own
+  licences: XenonRecomp (MIT), Xenia (BSD 3-clause), SDL2 (zlib),
+  Dear ImGui (MIT), FFmpeg (LGPL 2.1) and the NVIDIA Image Scaling shader
+  (MIT, embedded in patches/xenia-nd.patch with its notice).
+
+-------------------------------------------------------------------------------
+Parts of patches/xenonrecomp-nd.patch and runtime/src/kernel/traps.cpp (carried over
+from the Splatterhouse recomp) come from splatterhouse-PC (https://github.com/mattfj10/splatterhouse-PC), under this licence:
+
+MIT License
+
+Copyright (c) 2026 mattfj10
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,2 @@
+# Jump tables for NeverDead's default.xex (XenonAnalyse output, then
+# tools/find_jump_tables.py for the ones it misses). Filled in at step 2.

@@ -1,0 +1,158 @@
+# Windows build check. Builds the patched XenonRecomp tools and the full runtime,
+# linked against ci/stub_ppc (a stand-in for the generated code), with both
+# supported toolchains. No game files are involved or needed.
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.toolchain }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [llvm-mingw, clang-cl]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch submodules
+        run: python tools/fetch_deps.py
+
+      - name: Install Ninja
+        run: choco install ninja -y --no-progress
+
+      - name: Install llvm-mingw
+        if: matrix.toolchain == 'llvm-mingw'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $rel = Invoke-RestMethod https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest -Headers @{ Authorization = "Bearer $env:GH_TOKEN" }
+          $asset = $rel.assets | Where-Object { $_.name -like '*-ucrt-x86_64.zip' } | Select-Object -First 1
+          Write-Host "Using $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile llvm-mingw.zip
+          Expand-Archive llvm-mingw.zip -DestinationPath C:\toolchain
+          $bin = (Get-ChildItem C:\toolchain -Directory | Select-Object -First 1).FullName + "\bin"
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      - name: Set up MSVC environment (for clang-cl)
+        if: matrix.toolchain == 'clang-cl'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Configure
+        shell: pwsh
+        run: |
+          if ('${{ matrix.toolchain }}' -eq 'clang-cl') { $cc = 'clang-cl'; $cxx = 'clang-cl' } else { $cc = 'clang'; $cxx = 'clang++' }
+          & $cxx --version
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_COMPILER=$cc" "-DCMAKE_CXX_COMPILER=$cxx" -DSH_CI_STUB=ON
+
+      - name: Compile the NVIDIA Image Scaling shader
+        if: matrix.toolchain == 'llvm-mingw'
+        run: python tools/check_nis_shader.py
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake --build build --target XenonAnalyse XenonRecomp NeverDeadRecomp NeverDeadLauncher NeverDeadSetup -- -k 0 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) {
+            # Surface compiler/linker errors as annotations (readable without downloading logs).
+            # GitHub keeps only 10 annotations per step, so pack the unique ones into a few.
+            $lines = Select-String -Path build.log -Pattern 'error:|error\(|FAILED:|undefined' |
+              ForEach-Object { ($_.Line.Trim() -replace '^.*?[\\/]Claudtest1[\\/]Claudtest1[\\/]', '') } |
+              Select-Object -Unique -First 400
+            for ($i = 0; $i -lt $lines.Count; $i += 40) {
+              $chunk = ($lines[$i..([Math]::Min($i + 39, $lines.Count - 1))] -join '%0A')
+              Write-Output ("::error::" + $chunk)
+            }
+            exit 1
+          }
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log-${{ matrix.toolchain }}
+          path: build.log
+
+      - name: Smoke test
+        shell: pwsh
+        run: |
+          # With no game present the runtime must start, log, and exit with code 1.
+          # (A windowed app: PowerShell doesn't wait for it, so Start-Process -Wait.)
+          $p = Start-Process build\runtime\NeverDeadRecomp.exe -ArgumentList '--game','no-such-folder','--log','smoke.log' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 1) { throw "unexpected exit code $($p.ExitCode)" }
+          Get-Content smoke.log
+          # Physical memory must be mirrored across the 0xA/0xC/0xE views.
+          $p = Start-Process build\runtime\NeverDeadRecomp.exe -ArgumentList '--selftest' -Wait -PassThru -NoNewWindow
+          $selftest = $p.ExitCode
+          Get-Content selftest.log | ForEach-Object { Write-Output "::notice::$_" }
+          if ($selftest -ne 0) { throw "memory self-test failed" }
+          # The same with the fixed-address mapping Wine / Proton get (no placeholders).
+          $env:ND_NO_PLACEHOLDERS = '1'
+          $p = Start-Process build\runtime\NeverDeadRecomp.exe -ArgumentList '--selftest' -Wait -PassThru -NoNewWindow
+          Remove-Item Env:ND_NO_PLACEHOLDERS
+          Get-Content selftest.log | ForEach-Object { Write-Output "::notice::(no placeholders) $_" }
+          if ($p.ExitCode -ne 0) { throw "memory self-test without placeholders failed" }
+          & build\thirdparty\XenonRecomp\XenonRecomp\XenonRecomp.exe
+          if ($LASTEXITCODE -ne 0) { throw "XenonRecomp.exe failed to start" }
+
+      - name: Launcher and Setup snapshots
+        if: matrix.toolchain == 'llvm-mingw'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # A stand-in game folder so the launcher shows its normal state (Play enabled).
+          New-Item -ItemType Directory -Force build\game\extracted | Out-Null
+          Set-Content build\game\extracted\default.xex 'stand-in'
+          $p = Start-Process build\runtime\NeverDeadLauncher.exe -ArgumentList '--snapshot',"$PWD\launcher.png" -Wait -PassThru
+          Write-Output "launcher snapshot: exit $($p.ExitCode)"
+          $p = Start-Process build\runtime\NeverDeadSetup.exe -ArgumentList '--snapshot',"$PWD\setup.png" -Wait -PassThru
+          Write-Output "setup snapshot: exit $($p.ExitCode)"
+          Remove-Item -Recurse -Force build\game
+
+      - name: Upload snapshots
+        if: matrix.toolchain == 'llvm-mingw'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: launcher-snapshots
+          path: |
+            launcher.png
+            setup.png
+
+      - name: Upload NeverDeadSetup.exe
+        if: matrix.toolchain == 'llvm-mingw'
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeverDeadSetup
+          path: build/runtime/NeverDeadSetup.exe
+
+      # A release (tag v*) gets NeverDeadSetup.exe attached: it holds nothing from
+      # the game, only the setup that builds from the player's own disc.
+      - name: Attach NeverDeadSetup.exe to the release
+        if: matrix.toolchain == 'llvm-mingw' && startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --title $env:GITHUB_REF_NAME --notes "See the README." }
+          gh release upload $env:GITHUB_REF_NAME build/runtime/NeverDeadSetup.exe --clobber
+
+      - name: Upload recompiler tools
+        if: matrix.toolchain == 'llvm-mingw'
+        uses: actions/upload-artifact@v4
+        with:
+          name: XenonRecomp-ND-windows-x64
+          path: |
+            build/thirdparty/XenonRecomp/XenonRecomp/XenonRecomp.exe
+            build/thirdparty/XenonRecomp/XenonAnalyse/XenonAnalyse.exe
+            thirdparty/XenonRecomp/LICENSE.md

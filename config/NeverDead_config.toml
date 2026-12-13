@@ -1,0 +1,36 @@
+# XenonRecomp config for NeverDead (2011) (Xbox 360).
+# Paths are relative to this file. Build the `recompile` target to run it.
+#
+# Step 2 of the plan fills this in from the extracted default.xex: the title ID,
+# the register helper addresses (tools/find_helpers.py), setjmp/longjmp, and the
+# function extents the analyser gets wrong. Until then it only names the files.
+[main]
+file_path = "../game/extracted/default.xex"
+out_directory_path = "../generated/ppc"
+switch_table_file_path = "NeverDead_switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# TODO(step 2): register save/restore helpers and setjmp/longjmp.
+# restgprlr_14_address = 0x0
+# savegprlr_14_address = 0x0
+# restfpr_14_address   = 0x0
+# savefpr_14_address   = 0x0
+# restvmx_14_address   = 0x0
+# savevmx_14_address   = 0x0
+# restvmx_64_address   = 0x0
+# savevmx_64_address   = 0x0
+# setjmp_address  = 0x0
+# longjmp_address = 0x0
+
+# Skip inter-function padding (all-zero words) as non-code.
+invalid_instructions = [
+    { data = 0x00000000, size = 4 },
+]

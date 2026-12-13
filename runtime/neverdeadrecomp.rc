@@ -1,0 +1,7 @@
+// NeverDeadRecomp.exe's icon; Xenia's window class loads MAINICON.
+MAINICON ICON "../launcher/game.ico"
+
+// Version info (Properties > Details).
+#define ND_VI_DESCRIPTION "NeverDead Recompiled"
+#define ND_VI_FILENAME    "NeverDeadRecomp.exe"
+#include "../launcher/versioninfo.rc"
