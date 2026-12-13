@@ -39,3 +39,8 @@ longjmp_address = 0x8278E7A0
 invalid_instructions = [
     { data = 0x00000000, size = 4 },
 ]
+
+# Explicit function extents where the analyser gets the bounds wrong (mostly switch
+# functions without .pdata, split at their case labels): tools/fix_switch_bounds.py.
+functions = [
+]

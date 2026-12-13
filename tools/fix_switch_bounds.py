@@ -45,6 +45,6 @@ for lo,hi in need.items():
 body="\n".join(f"    {{ address = 0x{a:08X}, size = 0x{b:X} }}," for a,b in sorted(existing.items()))
 # Inner starts (real functions inside a widened range, kept callable) stay as they are;
 # regenerate them from a run without the widened ranges if the ranges change.
-s=re.sub(r'functions = \[\n.*?\n\]', lambda m: 'functions = [\n'+body+'\n'+inner_block.rstrip("\n")+'\n]', s, flags=re.S)
+s=re.sub(r'functions = \[\n[^\]]*\]', lambda m: 'functions = [\n'+body+'\n'+inner_block.rstrip("\n")+'\n]', s, flags=re.S)
 open(cfg,'w').write(s)
 print("functions:",len(existing),"added/changed:",added)
