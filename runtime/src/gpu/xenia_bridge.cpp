@@ -1350,9 +1350,10 @@ namespace
                 }
                 int sf = nd::options::ScreenFilter(), sfs = nd::options::ScreenFilterStrength();
                 int nsf = sf, nsfs = sfs;
-                static const char* kFilters[] = { "Off", "Gritty grain", "Horror (drained, blood red kept)", "Comic (high contrast)",
-                                                  "Old film (sepia)", "CRT" };
-                RowCombo("Screen filter", &nsf, kFilters, 6, "A look laid over the final picture. The menus here are not affected.");
+                static const char* kFilters[] = { "Off", "Grindhouse (film grain)", "Immortal (drained, blood red kept)",
+                                                  "Demon Hunter (comic ink)", "Archive Reel (old film)", "Arcade (CRT)",
+                                                  "Night Vision", "Blood Rage (red pulse)", "Noir (black and white)", "Vivid (rich colour)" };
+                RowCombo("Screen filter", &nsf, kFilters, 10, "A look laid over the final picture. The menus here are not affected.");
                 if (nsf != 0)
                 {
                     Row("Filter strength");

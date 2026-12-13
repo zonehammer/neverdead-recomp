@@ -4438,7 +4438,7 @@ index ffc8eeffa..951ccc55d 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7d1..9ca582b3f 100644
+index 0ec70a7d1..15b335846 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -4722,7 +4722,7 @@ index 0ec70a7d1..9ca582b3f 100644
 +        apply_gamma_constants.saturation =
 +            float(nd_saturation.load(std::memory_order_relaxed)) / 100.0f;
 +        apply_gamma_constants.filter = uint32_t(
-+            std::clamp(nd_screen_filter.load(std::memory_order_relaxed), 0, 5));
++            std::clamp(nd_screen_filter.load(std::memory_order_relaxed), 0, 9));
 +        static uint32_t nd_filter_frame = 0;
 +        apply_gamma_constants.frame = nd_filter_frame++;
 +        apply_gamma_constants.filter_strength =
@@ -7129,10 +7129,10 @@ index 1f68826d5..cbdcd1d0a 100644
    const D3D12CommandProcessor& command_processor_;
 diff --git a/src/xenia/gpu/d3d12/nd_colour.h b/src/xenia/gpu/d3d12/nd_colour.h
 new file mode 100644
-index 000000000..d44699e5e
+index 000000000..d2d16fe82
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_colour.h
-@@ -0,0 +1,214 @@
+@@ -0,0 +1,236 @@
 +/**
 + * WET recomp: brightness / contrast / gamma / saturation (wet.ini, F1).
 + * Applied in the pass that already applies the game's gamma ramp to the front
@@ -7159,7 +7159,8 @@ index 000000000..d44699e5e
 +extern std::atomic<bool> nd_refresh_memory_every_frame;
 +extern std::atomic<int> nd_brightness, nd_contrast, nd_gamma,
 +    nd_saturation;
-+// Screen filter (0 off, 1 gritty grain, 2 horror, 3 comic, 4 old film, 5 CRT)
++// Screen filter (0 off, 1 gritty grain, 2 horror, 3 comic, 4 old film, 5 CRT,
++// 6 night vision, 7 blood rage, 8 noir, 9 vivid)
 +// and its strength in percent.
 +extern std::atomic<int> nd_screen_filter, nd_screen_filter_strength;
 +
@@ -7258,6 +7259,27 @@ index 000000000..d44699e5e
 +    o *= m == 0u ? float3(1.1f, 0.9f, 0.9f)
 +                 : (m == 1u ? float3(0.9f, 1.1f, 0.9f) : float3(0.9f, 0.9f, 1.1f));
 +    o *= lerp(0.6f, 1.0f, vig);
++  } else if (xe_filter == 6u) {
++    // Night vision: green phosphor, lifted shadows, noise, scope vignette.
++    float g = pow(saturate(l * 1.6f), 0.7f);
++    o = g * float3(0.35f, 1.0f, 0.4f) + n * 0.12f;
++    o *= 0.9f + 0.1f * (0.5f + 0.5f * cos(float(p.y) * (720.0f / float(xe_size.y)) * 3.1415927f));
++    o *= smoothstep(0.0f, 0.35f, vig);
++  } else if (xe_filter == 7u) {
++    // Blood rage: a red pulse that floods in from the edges, hotter contrast.
++    float pulse = 0.5f + 0.5f * sin(float(xe_frame % 3600u) * 0.105f);
++    float edge = 1.0f - vig;
++    o = saturate((c - 0.5f) * 1.2f + 0.5f);
++    o = lerp(o, float3(o.r * 1.15f + 0.05f, o.g * 0.75f, o.b * 0.7f), 0.6f);
++    o = lerp(o, float3(0.55f, 0.0f, 0.02f), saturate(edge * (0.7f + 0.5f * pulse)));
++  } else if (xe_filter == 8u) {
++    // Noir: black and white, hard contrast, light grain and vignette.
++    o = saturate((l - 0.5f) * 1.45f + 0.5f).xxx + n * 0.05f;
++    o *= lerp(0.5f, 1.0f, vig);
++  } else if (xe_filter == 9u) {
++    // Vivid: richer colour and a little extra contrast, nothing else.
++    o = lerp(l.xxx, c, 1.35f);
++    o = saturate((o - 0.5f) * 1.08f + 0.5f);
 +  }
 +  return saturate(o);
 +}

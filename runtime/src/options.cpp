@@ -313,7 +313,7 @@ namespace nd::options
             std::fprintf(f, "# remember_window: reopen the window at its last size and position (window_* below, 0 = not saved yet)\n");
             std::fprintf(f, "remember_window = %d\n", s_rememberWindow.load());
             std::fprintf(f, "window_x = %d\nwindow_y = %d\nwindow_width = %d\nwindow_height = %d\n", s_winX.load(), s_winY.load(), s_winW.load(), s_winH.load());
-            std::fprintf(f, "# screen_filter: 0 off, 1 gritty grain, 2 horror (drained colour, red kept), 3 comic, 4 old film, 5 CRT; strength 0-100\n");
+            std::fprintf(f, "# screen_filter: 0 off, 1 Grindhouse (grain), 2 Immortal (drained, blood red kept), 3 Demon Hunter (comic), 4 Archive Reel (old film), 5 Arcade (CRT), 6 Night Vision, 7 Blood Rage, 8 Noir, 9 Vivid; strength 0-100\n");
             std::fprintf(f, "screen_filter = %d\nscreen_filter_strength = %d\n", s_screenFilter.load(), s_screenFilterStrength.load());
             std::fprintf(f, "show_fps = %d\n", s_showFps.load());
             std::fclose(f);
@@ -449,7 +449,7 @@ namespace nd::options
                 else if (!std::strcmp(key, "window_y")) s_winY = Clamp(value, -32000, 32000);
                 else if (!std::strcmp(key, "window_width")) s_winW = Clamp(value, 0, 16384);
                 else if (!std::strcmp(key, "window_height")) s_winH = Clamp(value, 0, 16384);
-                else if (!std::strcmp(key, "screen_filter")) s_screenFilter = Clamp(value, 0, 5);
+                else if (!std::strcmp(key, "screen_filter")) s_screenFilter = Clamp(value, 0, 9);
                 else if (!std::strcmp(key, "screen_filter_strength")) s_screenFilterStrength = Clamp(value, 0, 100);
                 else if (!std::strcmp(key, "show_fps")) s_showFps = value != 0;
                 else if (!std::strcmp(key, "fps60")) s_fps = value ? 60 : 30;   // earlier versions
@@ -722,7 +722,7 @@ namespace nd::options
     int ScreenFilterStrength() { return s_screenFilterStrength.load(std::memory_order_relaxed); }
     void SetScreenFilter(int filter, int strength)
     {
-        s_screenFilter = Clamp(filter, 0, 5);
+        s_screenFilter = Clamp(filter, 0, 9);
         s_screenFilterStrength = Clamp(strength, 0, 100);
         Save();
     }
