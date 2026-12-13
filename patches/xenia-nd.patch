@@ -1,5 +1,5 @@
 diff --git a/src/xenia/apu/xaudio2/xaudio2_api.h b/src/xenia/apu/xaudio2/xaudio2_api.h
-index 00c4234..3073893 100644
+index 00c42349d..307389334 100644
 --- a/src/xenia/apu/xaudio2/xaudio2_api.h
 +++ b/src/xenia/apu/xaudio2/xaudio2_api.h
 @@ -312,4 +312,14 @@ DECLARE_INTERFACE(IXAudio2VoiceCallback) {
@@ -18,7 +18,7 @@ index 00c4234..3073893 100644
 +
  #endif  // XENIA_APU_XAUDIO2_XAUDIO2_API_H_
 diff --git a/src/xenia/apu/xma_context.cc b/src/xenia/apu/xma_context.cc
-index 27b07ba..18a340b 100644
+index 27b07ba28..c31d261fb 100644
 --- a/src/xenia/apu/xma_context.cc
 +++ b/src/xenia/apu/xma_context.cc
 @@ -9,11 +9,11 @@
@@ -884,7 +884,7 @@ index 27b07ba..18a340b 100644
      }
    }
 diff --git a/src/xenia/apu/xma_context.h b/src/xenia/apu/xma_context.h
-index 52e97ee..bcc6513 100644
+index 52e97ee47..86fa5fa93 100644
 --- a/src/xenia/apu/xma_context.h
 +++ b/src/xenia/apu/xma_context.h
 @@ -14,8 +14,14 @@
@@ -1164,7 +1164,7 @@ index 52e97ee..bcc6513 100644
  }  // namespace apu
 diff --git a/src/xenia/apu/xma_context_new.cc b/src/xenia/apu/xma_context_new.cc
 new file mode 100644
-index 0000000..8ad76d2
+index 000000000..d0237e6b0
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_new.cc
 @@ -0,0 +1,1062 @@
@@ -2232,7 +2232,7 @@ index 0000000..8ad76d2
 +}  // namespace xe
 diff --git a/src/xenia/apu/xma_context_new.h b/src/xenia/apu/xma_context_new.h
 new file mode 100644
-index 0000000..a938c5b
+index 000000000..a938c5b69
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_new.h
 @@ -0,0 +1,146 @@
@@ -2384,7 +2384,7 @@ index 0000000..a938c5b
 +#endif  // XENIA_APU_XMA_CONTEXT_H_
 diff --git a/src/xenia/apu/xma_context_old_fr.cc b/src/xenia/apu/xma_context_old_fr.cc
 new file mode 100644
-index 0000000..713b6b5
+index 000000000..3f1a0cd9e
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_old_fr.cc
 @@ -0,0 +1,924 @@
@@ -3314,7 +3314,7 @@ index 0000000..713b6b5
 +}  // namespace xe
 diff --git a/src/xenia/apu/xma_context_old_fr.h b/src/xenia/apu/xma_context_old_fr.h
 new file mode 100644
-index 0000000..7fb303a
+index 000000000..4380daadd
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_old_fr.h
 @@ -0,0 +1,97 @@
@@ -3416,7 +3416,7 @@ index 0000000..7fb303a
 +
 +#endif
 diff --git a/src/xenia/apu/xma_helpers.h b/src/xenia/apu/xma_helpers.h
-index 593d2d0..d0779ca 100644
+index 593d2d071..d0779cafc 100644
 --- a/src/xenia/apu/xma_helpers.h
 +++ b/src/xenia/apu/xma_helpers.h
 @@ -2,7 +2,7 @@
@@ -3479,7 +3479,7 @@ index 593d2d0..d0779ca 100644
  }  // namespace apu
  }  // namespace xe
 diff --git a/src/xenia/base/clock_x64.cc b/src/xenia/base/clock_x64.cc
-index 1415530..538db13 100644
+index 14155303a..538db134b 100644
 --- a/src/xenia/base/clock_x64.cc
 +++ b/src/xenia/base/clock_x64.cc
 @@ -16,7 +16,8 @@
@@ -3493,7 +3493,7 @@ index 1415530..538db13 100644
    {                                                          \
      int __xe_cpuid_registers_[4];                            \
 diff --git a/src/xenia/base/mapped_memory_win.cc b/src/xenia/base/mapped_memory_win.cc
-index f0af5ee..023f6fe 100644
+index f0af5ee7b..023f6fea7 100644
 --- a/src/xenia/base/mapped_memory_win.cc
 +++ b/src/xenia/base/mapped_memory_win.cc
 @@ -28,7 +28,7 @@ namespace xe {
@@ -3506,7 +3506,7 @@ index f0af5ee..023f6fe 100644
    static constexpr HANDLE kMappingHandleInvalid = nullptr;
  
 diff --git a/src/xenia/base/memory.h b/src/xenia/base/memory.h
-index 3ed4dc3..8cb95f2 100644
+index 3ed4dc3ab..8cb95f239 100644
 --- a/src/xenia/base/memory.h
 +++ b/src/xenia/base/memory.h
 @@ -118,7 +118,7 @@ bool QueryProtect(void* base_address, size_t& length, PageAccess& access_out);
@@ -3528,7 +3528,7 @@ index 3ed4dc3..8cb95f2 100644
  #else
    free(ptr);
 diff --git a/src/xenia/base/profiling.h b/src/xenia/base/profiling.h
-index 24b8759..b6a02cb 100644
+index 24b875967..b6a02cb62 100644
 --- a/src/xenia/base/profiling.h
 +++ b/src/xenia/base/profiling.h
 @@ -20,7 +20,7 @@
@@ -3541,7 +3541,7 @@ index 24b8759..b6a02cb 100644
  #define XE_OPTION_PROFILING_UI 1
  #else
 diff --git a/src/xenia/base/threading_win.cc b/src/xenia/base/threading_win.cc
-index 8f6087b..47c87ee 100644
+index 8f6087b05..47c87eec0 100644
 --- a/src/xenia/base/threading_win.cc
 +++ b/src/xenia/base/threading_win.cc
 @@ -15,7 +15,7 @@
@@ -3568,7 +3568,7 @@ index 8f6087b..47c87ee 100644
  
  static void set_name(HANDLE thread, const std::string_view name) {
 diff --git a/src/xenia/gpu/command_processor.cc b/src/xenia/gpu/command_processor.cc
-index ce08d19..509c677 100644
+index ce08d19bd..8d8962462 100644
 --- a/src/xenia/gpu/command_processor.cc
 +++ b/src/xenia/gpu/command_processor.cc
 @@ -9,6 +9,15 @@
@@ -4259,7 +4259,7 @@ index ce08d19..509c677 100644
  }
  
 diff --git a/src/xenia/gpu/command_processor.h b/src/xenia/gpu/command_processor.h
-index ffc8eef..df8f248 100644
+index ffc8eeffa..951ccc55d 100644
 --- a/src/xenia/gpu/command_processor.h
 +++ b/src/xenia/gpu/command_processor.h
 @@ -10,6 +10,7 @@
@@ -4438,7 +4438,7 @@ index ffc8eef..df8f248 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7..da51921 100644
+index 0ec70a7d1..1a27fcd04 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -6253,7 +6253,7 @@ index 0ec70a7..da51921 100644
  }  // namespace xe
 +#endif
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.h b/src/xenia/gpu/d3d12/d3d12_command_processor.h
-index 88bdcb4..e1b41b6 100644
+index 88bdcb438..224101c29 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.h
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.h
 @@ -74,6 +74,47 @@ class D3D12CommandProcessor : public CommandProcessor {
@@ -6489,7 +6489,7 @@ index 88bdcb4..e1b41b6 100644
    std::vector<D3D12_RESOURCE_BARRIER> barriers_;
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
-index 342d282..35a2b55 100644
+index 342d282cf..3ff2f7a30 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 @@ -1297,7 +1297,13 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
@@ -6610,7 +6610,7 @@ index 342d282..35a2b55 100644
    GetResolveCopyRectanglesToDump(dump_base, dump_row_length_used, dump_rows,
                                   dump_pitch, dump_rectangles_);
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
-index c0bb742..d5680d7 100644
+index c0bb7420a..d5680d710 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
 @@ -86,7 +86,9 @@ class D3D12RenderTargetCache final : public RenderTargetCache {
@@ -6625,7 +6625,7 @@ index c0bb742..d5680d7 100644
    // Returns true if any downloads were submitted to the command processor.
    bool InitializeTraceSubmitDownloads();
 diff --git a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc b/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
-index 901d459..bc17449 100644
+index 901d45925..0286e33ed 100644
 --- a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
 @@ -317,6 +317,11 @@ bool D3D12SharedMemory::AllocateSparseHostGpuMemoryRange(
@@ -6641,7 +6641,7 @@ index 901d459..bc17449 100644
      return true;
    }
 diff --git a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
-index b96c200..c32e77d 100644
+index b96c200b9..a2a490531 100644
 --- a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 @@ -10,6 +10,7 @@
@@ -6917,7 +6917,7 @@ index b96c200..c32e77d 100644
  }
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_texture_cache.h b/src/xenia/gpu/d3d12/d3d12_texture_cache.h
-index 0f9ffa6..832c9ff 100644
+index 0f9ffa650..1e1e69e9a 100644
 --- a/src/xenia/gpu/d3d12/d3d12_texture_cache.h
 +++ b/src/xenia/gpu/d3d12/d3d12_texture_cache.h
 @@ -144,6 +144,16 @@ class D3D12TextureCache final : public TextureCache {
@@ -6950,7 +6950,7 @@ index 0f9ffa6..832c9ff 100644
   protected:
    bool IsSignedVersionSeparateForFormat(TextureKey key) const override;
 diff --git a/src/xenia/gpu/d3d12/deferred_command_list.cc b/src/xenia/gpu/d3d12/deferred_command_list.cc
-index adaefcd..e6c67fd 100644
+index adaefcd4c..5f55adc86 100644
 --- a/src/xenia/gpu/d3d12/deferred_command_list.cc
 +++ b/src/xenia/gpu/d3d12/deferred_command_list.cc
 @@ -8,6 +8,7 @@
@@ -7025,7 +7025,7 @@ index adaefcd..e6c67fd 100644
          if (command_list_1 != nullptr) {
            auto& args =
 diff --git a/src/xenia/gpu/d3d12/deferred_command_list.h b/src/xenia/gpu/d3d12/deferred_command_list.h
-index 1f68826..cbdcd1d 100644
+index 1f68826d5..cbdcd1d0a 100644
 --- a/src/xenia/gpu/d3d12/deferred_command_list.h
 +++ b/src/xenia/gpu/d3d12/deferred_command_list.h
 @@ -436,8 +436,56 @@ class DeferredCommandList {
@@ -7105,204 +7105,9 @@ index 1f68826..cbdcd1d 100644
    void* WriteCommand(Command command, size_t arguments_size_bytes);
  
    const D3D12CommandProcessor& command_processor_;
-diff --git a/src/xenia/gpu/d3d12/pipeline_cache.cc b/src/xenia/gpu/d3d12/pipeline_cache.cc
-index a81b196..7a570ee 100644
---- a/src/xenia/gpu/d3d12/pipeline_cache.cc
-+++ b/src/xenia/gpu/d3d12/pipeline_cache.cc
-@@ -13,6 +13,7 @@
- #include <atomic>
- #include <cinttypes>
- #include <cmath>
-+#include <cstdlib>
- #include <cstring>
- #include <deque>
- #include <mutex>
-@@ -35,6 +36,9 @@
- #include "xenia/base/xxhash.h"
- #include "xenia/gpu/d3d12/d3d12_command_processor.h"
- #include "xenia/gpu/d3d12/d3d12_render_target_cache.h"
-+#if XE_WET_RUNTIME
-+#include "xenia/gpu/d3d12/nd_depth24.h"
-+#endif
- #include "xenia/gpu/draw_util.h"
- #include "xenia/gpu/dxbc.h"
- #include "xenia/gpu/dxbc_shader_translator.h"
-@@ -692,6 +696,29 @@ void PipelineCache::InitializeShaderStorage(
-       ++pipelines_created;
-     }
- 
-+#if XE_WET_RUNTIME
-+    // WET, with asynchronous pipelines: the stored pipelines are only queued
-+    // here and created by the creation threads while the game starts (draws
-+    // needing one that isn't ready yet are skipped, as for any new pipeline),
-+    // instead of holding the first frame until all are built - which can take
-+    // half a minute when the driver's own cache is cold (new driver, first
-+    // start of a new build).
-+    if (!creation_threads_.empty() &&
-+        nd_async_pipelines.load(std::memory_order_relaxed) &&
-+        !nd_preload_pipelines.load(std::memory_order_relaxed)) {
-+      std::lock_guard<std::mutex> lock(creation_request_lock_);
-+      if (!creation_queue_.empty() || creation_threads_busy_) {
-+        // The last creation thread to finish logs it.
-+        nd_background_pipelines_ = pipelines_created;
-+        nd_background_start_ = std::chrono::steady_clock::now();
-+      } else {
-+        XELOGW(
-+            "DS: shader cache: {} pipelines ready by the time the cache was "
-+            "read (built in the background)",
-+            pipelines_created);
-+      }
-+    } else
-+#endif
-     if (!creation_threads_.empty()) {
-       CreateQueuedPipelinesOnProcessorThread();
-       if (creation_threads_.size() > creation_thread_original_count) {
-@@ -793,6 +820,12 @@ void PipelineCache::ShutdownShaderStorage() {
-   shader_storage_title_id_ = 0;
- }
- 
-+#if XE_WET_RUNTIME
-+std::atomic<bool> nd_async_pipelines{false};
-+std::atomic<bool> nd_preload_pipelines{false};
-+std::atomic<uint64_t> nd_skipped_draws{0};
-+#endif
-+
- void PipelineCache::EndSubmission() {
-   if (shader_storage_file_flush_needed_ ||
-       pipeline_storage_file_flush_needed_) {
-@@ -809,6 +842,14 @@ void PipelineCache::EndSubmission() {
-     shader_storage_file_flush_needed_ = false;
-     pipeline_storage_file_flush_needed_ = false;
-   }
-+#if XE_WET_RUNTIME
-+  // Asynchronous: leave the queued pipelines to the creation threads; the
-+  // deferred command list skips draws whose pipeline isn't created yet.
-+  if (!creation_threads_.empty() &&
-+      nd_async_pipelines.load(std::memory_order_relaxed)) {
-+    return;
-+  }
-+#endif
-   if (!creation_threads_.empty()) {
-     CreateQueuedPipelinesOnProcessorThread();
-     // Await creation of all queued pipelines.
-@@ -2996,6 +3037,23 @@ ID3D12PipelineState* PipelineCache::CreateD3D12Pipeline(
-         state_desc.PS.pShaderBytecode = shaders::float24_truncate_ps;
-         state_desc.PS.BytecodeLength = sizeof(shaders::float24_truncate_ps);
-       }
-+#if XE_WET_RUNTIME
-+      // WET: shaders that take only SV_Position, which link with the vertex
-+      // shaders of draws without a pixel shader (see nd_depth24.h).
-+      {
-+        static const std::vector<uint8_t> nd_round_ps =
-+            nd_depth24::Compile(true);
-+        static const std::vector<uint8_t> nd_truncate_ps =
-+            nd_depth24::Compile(false);
-+        const std::vector<uint8_t>& nd_ps =
-+            render_target_cache_.depth_float24_round() ? nd_round_ps
-+                                                       : nd_truncate_ps;
-+        if (!nd_ps.empty()) {
-+          state_desc.PS.pShaderBytecode = nd_ps.data();
-+          state_desc.PS.BytecodeLength = nd_ps.size();
-+        }
-+      }
-+#endif
-     }
-   }
- 
-@@ -3037,6 +3095,26 @@ ID3D12PipelineState* PipelineCache::CreateD3D12Pipeline(
-       description.depth_bias_slope_scaled *
-       float(std::max(render_target_cache_.draw_resolution_scale_x(),
-                      render_target_cache_.draw_resolution_scale_y()));
-+#if XE_WET_RUNTIME
-+  // WET diagnostics: ND_DEPTH_BIAS_SCALE / ND_SLOPE_BIAS_SCALE multiply the
-+  // constant / slope-scaled polygon offset (Fracture: self-shadowing
-+  // flicker on necks and waists - is the guest's offset converted too small?).
-+  {
-+    static const float nd_bias_scale = [] {
-+      const char* v = std::getenv("ND_DEPTH_BIAS_SCALE");
-+      return v ? float(std::atof(v)) : 1.0f;
-+    }();
-+    static const float nd_slope_scale = [] {
-+      const char* v = std::getenv("ND_SLOPE_BIAS_SCALE");
-+      return v ? float(std::atof(v)) : 1.0f;
-+    }();
-+    if (nd_bias_scale != 1.0f) {
-+      state_desc.RasterizerState.DepthBias =
-+          INT(float(state_desc.RasterizerState.DepthBias) * nd_bias_scale);
-+    }
-+    state_desc.RasterizerState.SlopeScaledDepthBias *= nd_slope_scale;
-+  }
-+#endif
-   state_desc.RasterizerState.DepthClipEnable =
-       description.depth_clip ? TRUE : FALSE;
-   uint32_t msaa_sample_count = uint32_t(1)
-@@ -3347,6 +3425,19 @@ void PipelineCache::CreationThread(size_t thread_index) {
-     {
-       std::lock_guard<std::mutex> lock(creation_request_lock_);
-       --creation_threads_busy_;
-+#if XE_WET_RUNTIME
-+      if (nd_background_pipelines_ && creation_queue_.empty() &&
-+          !creation_threads_busy_) {
-+        XELOGW(
-+            "DS: shader cache: {} pipelines ready {:.1f} s after starting "
-+            "(built in the background)",
-+            nd_background_pipelines_,
-+            std::chrono::duration<double>(std::chrono::steady_clock::now() -
-+                                          nd_background_start_)
-+                .count());
-+        nd_background_pipelines_ = 0;
-+      }
-+#endif
-     }
-   }
- }
-diff --git a/src/xenia/gpu/d3d12/pipeline_cache.h b/src/xenia/gpu/d3d12/pipeline_cache.h
-index d1ede5f..0e75215 100644
---- a/src/xenia/gpu/d3d12/pipeline_cache.h
-+++ b/src/xenia/gpu/d3d12/pipeline_cache.h
-@@ -10,6 +10,8 @@
- #ifndef XENIA_GPU_D3D12_PIPELINE_CACHE_H_
- #define XENIA_GPU_D3D12_PIPELINE_CACHE_H_
- 
-+#include <atomic>
-+#include <chrono>
- #include <condition_variable>
- #include <cstdio>
- #include <deque>
-@@ -43,6 +45,17 @@ namespace d3d12 {
- 
- class D3D12CommandProcessor;
- 
-+#if XE_WET_RUNTIME
-+// WET: don't wait for pipelines still being created when a submission ends -
-+// draws that need them are skipped until they're ready (a frame or two)
-+// instead of the frame stalling. Counts the skipped draws.
-+extern std::atomic<bool> nd_async_pipelines;
-+// Build all stored pipelines before the first frame even when asynchronous
-+// (wet.ini shader_preload); otherwise they're built in the background.
-+extern std::atomic<bool> nd_preload_pipelines;
-+extern std::atomic<uint64_t> nd_skipped_draws;
-+#endif
-+
- class PipelineCache {
-  public:
-   static constexpr size_t kLayoutUIDEmpty = 0;
-@@ -398,6 +411,12 @@ class PipelineCache {
-   std::unique_ptr<xe::threading::Thread> storage_write_thread_;
- 
-   // Pipeline creation threads.
-+#if XE_WET_RUNTIME
-+  // Stored pipelines still being built in the background (see
-+  // InitializeShaderStorage), guarded by creation_request_lock_.
-+  size_t nd_background_pipelines_ = 0;
-+  std::chrono::steady_clock::time_point nd_background_start_;
-+#endif
-   void CreationThread(size_t thread_index);
-   void CreateQueuedPipelinesOnProcessorThread();
-   std::mutex creation_request_lock_;
 diff --git a/src/xenia/gpu/d3d12/nd_colour.h b/src/xenia/gpu/d3d12/nd_colour.h
 new file mode 100644
-index 0000000..c52d1dd
+index 000000000..d44699e5e
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_colour.h
 @@ -0,0 +1,214 @@
@@ -7522,7 +7327,7 @@ index 0000000..c52d1dd
 +#endif  // XENIA_GPU_D3D12_WET_COLOUR_H_
 diff --git a/src/xenia/gpu/d3d12/nd_depth24.h b/src/xenia/gpu/d3d12/nd_depth24.h
 new file mode 100644
-index 0000000..be71264
+index 000000000..82062df76
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_depth24.h
 @@ -0,0 +1,128 @@
@@ -7656,7 +7461,7 @@ index 0000000..be71264
 +#endif  // XENIA_GPU_D3D12_WET_DEPTH24_H_
 diff --git a/src/xenia/gpu/d3d12/nd_readback.h b/src/xenia/gpu/d3d12/nd_readback.h
 new file mode 100644
-index 0000000..1967168
+index 000000000..740e82ffa
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_readback.h
 @@ -0,0 +1,181 @@
@@ -7843,7 +7648,7 @@ index 0000000..1967168
 +#endif  // XENIA_GPU_D3D12_WET_READBACK_H_
 diff --git a/src/xenia/gpu/d3d12/nd_smaa.h b/src/xenia/gpu/d3d12/nd_smaa.h
 new file mode 100644
-index 0000000..75fc12e
+index 000000000..5ab0be752
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_smaa.h
 @@ -0,0 +1,742 @@
@@ -8591,7 +8396,7 @@ index 0000000..75fc12e
 +#endif  // XENIA_GPU_D3D12_WET_SMAA_H_
 diff --git a/src/xenia/gpu/d3d12/nd_smaa_tex.h b/src/xenia/gpu/d3d12/nd_smaa_tex.h
 new file mode 100644
-index 0000000..36560bd
+index 000000000..e5591f53a
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_smaa_tex.h
 @@ -0,0 +1,15074 @@
@@ -23669,11 +23474,206 @@ index 0000000..36560bd
 +}  // namespace xe
 +
 +#endif  // XENIA_GPU_D3D12_WET_SMAA_TEX_H_
+diff --git a/src/xenia/gpu/d3d12/pipeline_cache.cc b/src/xenia/gpu/d3d12/pipeline_cache.cc
+index a81b19675..260731870 100644
+--- a/src/xenia/gpu/d3d12/pipeline_cache.cc
++++ b/src/xenia/gpu/d3d12/pipeline_cache.cc
+@@ -13,6 +13,7 @@
+ #include <atomic>
+ #include <cinttypes>
+ #include <cmath>
++#include <cstdlib>
+ #include <cstring>
+ #include <deque>
+ #include <mutex>
+@@ -35,6 +36,9 @@
+ #include "xenia/base/xxhash.h"
+ #include "xenia/gpu/d3d12/d3d12_command_processor.h"
+ #include "xenia/gpu/d3d12/d3d12_render_target_cache.h"
++#if XE_WET_RUNTIME
++#include "xenia/gpu/d3d12/nd_depth24.h"
++#endif
+ #include "xenia/gpu/draw_util.h"
+ #include "xenia/gpu/dxbc.h"
+ #include "xenia/gpu/dxbc_shader_translator.h"
+@@ -692,6 +696,29 @@ void PipelineCache::InitializeShaderStorage(
+       ++pipelines_created;
+     }
+ 
++#if XE_WET_RUNTIME
++    // WET, with asynchronous pipelines: the stored pipelines are only queued
++    // here and created by the creation threads while the game starts (draws
++    // needing one that isn't ready yet are skipped, as for any new pipeline),
++    // instead of holding the first frame until all are built - which can take
++    // half a minute when the driver's own cache is cold (new driver, first
++    // start of a new build).
++    if (!creation_threads_.empty() &&
++        nd_async_pipelines.load(std::memory_order_relaxed) &&
++        !nd_preload_pipelines.load(std::memory_order_relaxed)) {
++      std::lock_guard<std::mutex> lock(creation_request_lock_);
++      if (!creation_queue_.empty() || creation_threads_busy_) {
++        // The last creation thread to finish logs it.
++        nd_background_pipelines_ = pipelines_created;
++        nd_background_start_ = std::chrono::steady_clock::now();
++      } else {
++        XELOGW(
++            "DS: shader cache: {} pipelines ready by the time the cache was "
++            "read (built in the background)",
++            pipelines_created);
++      }
++    } else
++#endif
+     if (!creation_threads_.empty()) {
+       CreateQueuedPipelinesOnProcessorThread();
+       if (creation_threads_.size() > creation_thread_original_count) {
+@@ -793,6 +820,12 @@ void PipelineCache::ShutdownShaderStorage() {
+   shader_storage_title_id_ = 0;
+ }
+ 
++#if XE_WET_RUNTIME
++std::atomic<bool> nd_async_pipelines{false};
++std::atomic<bool> nd_preload_pipelines{false};
++std::atomic<uint64_t> nd_skipped_draws{0};
++#endif
++
+ void PipelineCache::EndSubmission() {
+   if (shader_storage_file_flush_needed_ ||
+       pipeline_storage_file_flush_needed_) {
+@@ -809,6 +842,14 @@ void PipelineCache::EndSubmission() {
+     shader_storage_file_flush_needed_ = false;
+     pipeline_storage_file_flush_needed_ = false;
+   }
++#if XE_WET_RUNTIME
++  // Asynchronous: leave the queued pipelines to the creation threads; the
++  // deferred command list skips draws whose pipeline isn't created yet.
++  if (!creation_threads_.empty() &&
++      nd_async_pipelines.load(std::memory_order_relaxed)) {
++    return;
++  }
++#endif
+   if (!creation_threads_.empty()) {
+     CreateQueuedPipelinesOnProcessorThread();
+     // Await creation of all queued pipelines.
+@@ -2996,6 +3037,23 @@ ID3D12PipelineState* PipelineCache::CreateD3D12Pipeline(
+         state_desc.PS.pShaderBytecode = shaders::float24_truncate_ps;
+         state_desc.PS.BytecodeLength = sizeof(shaders::float24_truncate_ps);
+       }
++#if XE_WET_RUNTIME
++      // WET: shaders that take only SV_Position, which link with the vertex
++      // shaders of draws without a pixel shader (see nd_depth24.h).
++      {
++        static const std::vector<uint8_t> nd_round_ps =
++            nd_depth24::Compile(true);
++        static const std::vector<uint8_t> nd_truncate_ps =
++            nd_depth24::Compile(false);
++        const std::vector<uint8_t>& nd_ps =
++            render_target_cache_.depth_float24_round() ? nd_round_ps
++                                                       : nd_truncate_ps;
++        if (!nd_ps.empty()) {
++          state_desc.PS.pShaderBytecode = nd_ps.data();
++          state_desc.PS.BytecodeLength = nd_ps.size();
++        }
++      }
++#endif
+     }
+   }
+ 
+@@ -3037,6 +3095,26 @@ ID3D12PipelineState* PipelineCache::CreateD3D12Pipeline(
+       description.depth_bias_slope_scaled *
+       float(std::max(render_target_cache_.draw_resolution_scale_x(),
+                      render_target_cache_.draw_resolution_scale_y()));
++#if XE_WET_RUNTIME
++  // WET diagnostics: ND_DEPTH_BIAS_SCALE / ND_SLOPE_BIAS_SCALE multiply the
++  // constant / slope-scaled polygon offset (Fracture: self-shadowing
++  // flicker on necks and waists - is the guest's offset converted too small?).
++  {
++    static const float nd_bias_scale = [] {
++      const char* v = std::getenv("ND_DEPTH_BIAS_SCALE");
++      return v ? float(std::atof(v)) : 1.0f;
++    }();
++    static const float nd_slope_scale = [] {
++      const char* v = std::getenv("ND_SLOPE_BIAS_SCALE");
++      return v ? float(std::atof(v)) : 1.0f;
++    }();
++    if (nd_bias_scale != 1.0f) {
++      state_desc.RasterizerState.DepthBias =
++          INT(float(state_desc.RasterizerState.DepthBias) * nd_bias_scale);
++    }
++    state_desc.RasterizerState.SlopeScaledDepthBias *= nd_slope_scale;
++  }
++#endif
+   state_desc.RasterizerState.DepthClipEnable =
+       description.depth_clip ? TRUE : FALSE;
+   uint32_t msaa_sample_count = uint32_t(1)
+@@ -3347,6 +3425,19 @@ void PipelineCache::CreationThread(size_t thread_index) {
+     {
+       std::lock_guard<std::mutex> lock(creation_request_lock_);
+       --creation_threads_busy_;
++#if XE_WET_RUNTIME
++      if (nd_background_pipelines_ && creation_queue_.empty() &&
++          !creation_threads_busy_) {
++        XELOGW(
++            "DS: shader cache: {} pipelines ready {:.1f} s after starting "
++            "(built in the background)",
++            nd_background_pipelines_,
++            std::chrono::duration<double>(std::chrono::steady_clock::now() -
++                                          nd_background_start_)
++                .count());
++        nd_background_pipelines_ = 0;
++      }
++#endif
+     }
+   }
+ }
+diff --git a/src/xenia/gpu/d3d12/pipeline_cache.h b/src/xenia/gpu/d3d12/pipeline_cache.h
+index d1ede5ffa..dd86d42db 100644
+--- a/src/xenia/gpu/d3d12/pipeline_cache.h
++++ b/src/xenia/gpu/d3d12/pipeline_cache.h
+@@ -10,6 +10,8 @@
+ #ifndef XENIA_GPU_D3D12_PIPELINE_CACHE_H_
+ #define XENIA_GPU_D3D12_PIPELINE_CACHE_H_
+ 
++#include <atomic>
++#include <chrono>
+ #include <condition_variable>
+ #include <cstdio>
+ #include <deque>
+@@ -43,6 +45,17 @@ namespace d3d12 {
+ 
+ class D3D12CommandProcessor;
+ 
++#if XE_WET_RUNTIME
++// WET: don't wait for pipelines still being created when a submission ends -
++// draws that need them are skipped until they're ready (a frame or two)
++// instead of the frame stalling. Counts the skipped draws.
++extern std::atomic<bool> nd_async_pipelines;
++// Build all stored pipelines before the first frame even when asynchronous
++// (wet.ini shader_preload); otherwise they're built in the background.
++extern std::atomic<bool> nd_preload_pipelines;
++extern std::atomic<uint64_t> nd_skipped_draws;
++#endif
++
+ class PipelineCache {
+  public:
+   static constexpr size_t kLayoutUIDEmpty = 0;
+@@ -398,6 +411,12 @@ class PipelineCache {
+   std::unique_ptr<xe::threading::Thread> storage_write_thread_;
+ 
+   // Pipeline creation threads.
++#if XE_WET_RUNTIME
++  // Stored pipelines still being built in the background (see
++  // InitializeShaderStorage), guarded by creation_request_lock_.
++  size_t nd_background_pipelines_ = 0;
++  std::chrono::steady_clock::time_point nd_background_start_;
++#endif
+   void CreationThread(size_t thread_index);
+   void CreateQueuedPipelinesOnProcessorThread();
+   std::mutex creation_request_lock_;
 diff --git a/src/xenia/gpu/dxbc_shader_translator.cc b/src/xenia/gpu/dxbc_shader_translator.cc
-index 96b7759..e293119 100644
+index 96b7759e6..883089161 100644
 --- a/src/xenia/gpu/dxbc_shader_translator.cc
 +++ b/src/xenia/gpu/dxbc_shader_translator.cc
-@@ -727,10 +727,32 @@ void DxbcShaderTranslator::StartPixelShader() {
+@@ -727,10 +727,59 @@ void DxbcShaderTranslator::StartPixelShader() {
        // Revert resolution scale - after truncating, so if the pixel position
        // is passed to tfetch (assuming the game doesn't round it by itself),
        // it will be sampled with higher resolution too.
@@ -23695,8 +23695,35 @@ index 96b7759..e293119 100644
 +               dxbc::Src::LF(nd_inv_x, nd_inv_y, 1.0f, 1.0f),
 +               dxbc::Src::LF(0.5f * nd_inv_x - 0.5f, 0.5f * nd_inv_y - 0.5f,
 +                             0.0f, 0.0f));
++      // NeverDead: one pixel shader (DCACA25EAC9E7935) needs the guest pixel
++      // the host pixel belongs to, never the previous one: with the
++      // (host + 0.5) / scale - 0.5 above, the left host column of guest pixel
++      // n gets n - 0.25 at 2x, and at the 40-pixel EDRAM half-tile seams that
++      // left dark vertical lines through the characters at 2x / 3x. So for
++      // it, at least floor((host + 0.5) / scale). Not for every shader: that
++      // makes point-sampled full-screen passes read the same host texel for
++      // both columns of a guest pixel, halving the horizontal detail.
++      bool nd_clamp = current_shader().ucode_data_hash() ==
++                      UINT64_C(0xDCACA25EAC9E7935);
++      if (nd_clamp) {
++        uint32_t nd_g = PushSystemTemp();
++        a_.OpMov(dxbc::Dest::R(nd_g, resolution_scaled_axes),
++                 dxbc::Src::V1D(in_reg_ps_position_));
++        a_.OpRoundNI(dxbc::Dest::R(nd_g, resolution_scaled_axes),
++                     dxbc::Src::R(nd_g));
++        a_.OpMAd(dxbc::Dest::R(nd_g, resolution_scaled_axes),
++                 dxbc::Src::R(nd_g),
++                 dxbc::Src::LF(nd_inv_x, nd_inv_y, 1.0f, 1.0f),
++                 dxbc::Src::LF(0.5f * nd_inv_x, 0.5f * nd_inv_y, 0.0f, 0.0f));
++        a_.OpRoundNI(dxbc::Dest::R(nd_g, resolution_scaled_axes),
++                     dxbc::Src::R(nd_g));
++        a_.OpMax(dxbc::Dest::R(param_gen_temp, resolution_scaled_axes),
++                 dxbc::Src::R(param_gen_temp), dxbc::Src::R(nd_g));
++        PopSystemTemp();
++      } else {
 +      a_.OpMax(dxbc::Dest::R(param_gen_temp, resolution_scaled_axes),
 +               dxbc::Src::R(param_gen_temp), dxbc::Src::LF(0.0f));
++      }
 +#else
        a_.OpMul(dxbc::Dest::R(param_gen_temp, resolution_scaled_axes),
                 dxbc::Src::R(param_gen_temp),
@@ -23707,7 +23734,7 @@ index 96b7759..e293119 100644
      if (shader_modification.pixel.param_gen_point) {
        // A point - always front-facing (the upper bit of X is 0), not a line
 diff --git a/src/xenia/gpu/dxbc_shader_translator_fetch.cc b/src/xenia/gpu/dxbc_shader_translator_fetch.cc
-index 64ee66b..3338618 100644
+index 64ee66b9b..333861899 100644
 --- a/src/xenia/gpu/dxbc_shader_translator_fetch.cc
 +++ b/src/xenia/gpu/dxbc_shader_translator_fetch.cc
 @@ -142,14 +142,42 @@ void DxbcShaderTranslator::ProcessVertexFetchInstruction(
@@ -23771,7 +23798,7 @@ index 64ee66b..3338618 100644
  
    // - Endian swap the words.
 diff --git a/src/xenia/gpu/graphics_system.cc b/src/xenia/gpu/graphics_system.cc
-index aa96166..6cae61a 100644
+index aa96166ef..f4ec09fea 100644
 --- a/src/xenia/gpu/graphics_system.cc
 +++ b/src/xenia/gpu/graphics_system.cc
 @@ -9,6 +9,12 @@
@@ -23931,7 +23958,7 @@ index aa96166..6cae61a 100644
          uint64_t last_frame_time = Clock::QueryGuestTickCount();
          while (vsync_worker_running_) {
 diff --git a/src/xenia/gpu/graphics_system.h b/src/xenia/gpu/graphics_system.h
-index 8994b20..e996c22 100644
+index 8994b20bc..33ac7ba99 100644
 --- a/src/xenia/gpu/graphics_system.h
 +++ b/src/xenia/gpu/graphics_system.h
 @@ -34,6 +34,23 @@ class Emulator;
@@ -23959,7 +23986,7 @@ index 8994b20..e996c22 100644
  
  class GraphicsSystem {
 diff --git a/src/xenia/gpu/render_target_cache.cc b/src/xenia/gpu/render_target_cache.cc
-index 5c070f1..c0f5a18 100644
+index 5c070f14e..bae0a3c28 100644
 --- a/src/xenia/gpu/render_target_cache.cc
 +++ b/src/xenia/gpu/render_target_cache.cc
 @@ -10,6 +10,7 @@
@@ -24191,7 +24218,7 @@ index 5c070f1..c0f5a18 100644
        if (host_depth_encoding_different) {
          it->second.GetHostDepthRenderTarget(dest.GetDepthFormat()) = dest;
 diff --git a/src/xenia/gpu/render_target_cache.h b/src/xenia/gpu/render_target_cache.h
-index 6adf4f3..3fde168 100644
+index 6adf4f364..c9d36f82a 100644
 --- a/src/xenia/gpu/render_target_cache.h
 +++ b/src/xenia/gpu/render_target_cache.h
 @@ -10,6 +10,7 @@
@@ -24280,7 +24307,7 @@ index 6adf4f3..3fde168 100644
    // If failed to create, may contain nullptr to prevent attempting to create a
    // render target twice.
 diff --git a/src/xenia/gpu/shared_memory.cc b/src/xenia/gpu/shared_memory.cc
-index 50694fd..b7e2f73 100644
+index 50694fdfe..b7e2f7307 100644
 --- a/src/xenia/gpu/shared_memory.cc
 +++ b/src/xenia/gpu/shared_memory.cc
 @@ -112,6 +112,13 @@ void SharedMemory::ClearCache() {
@@ -24298,7 +24325,7 @@ index 50694fd..b7e2f73 100644
      GlobalWatchCallback callback, void* callback_context) {
    GlobalWatch* watch = new GlobalWatch;
 diff --git a/src/xenia/gpu/shared_memory.h b/src/xenia/gpu/shared_memory.h
-index 2324923..1b8fb30 100644
+index 23249236c..1b8fb309e 100644
 --- a/src/xenia/gpu/shared_memory.h
 +++ b/src/xenia/gpu/shared_memory.h
 @@ -32,6 +32,10 @@ class SharedMemory {
@@ -24313,7 +24340,7 @@ index 2324923..1b8fb30 100644
    typedef void (*GlobalWatchCallback)(
        const std::unique_lock<std::recursive_mutex>& global_lock, void* context,
 diff --git a/src/xenia/gpu/spirv_shader_translator_fetch.cc b/src/xenia/gpu/spirv_shader_translator_fetch.cc
-index e0fd844..15115f8 100644
+index e0fd8440d..15115f823 100644
 --- a/src/xenia/gpu/spirv_shader_translator_fetch.cc
 +++ b/src/xenia/gpu/spirv_shader_translator_fetch.cc
 @@ -2198,12 +2198,27 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
@@ -24347,7 +24374,7 @@ index e0fd844..15115f8 100644
                                    builder_->makeUintConstant(6)));
          {
 diff --git a/src/xenia/gpu/texture_cache.cc b/src/xenia/gpu/texture_cache.cc
-index 46820e2..035633f 100644
+index 46820e2bb..54c7443c0 100644
 --- a/src/xenia/gpu/texture_cache.cc
 +++ b/src/xenia/gpu/texture_cache.cc
 @@ -11,7 +11,14 @@
@@ -24627,7 +24654,7 @@ index 46820e2..035633f 100644
    // invalidated by their shared memory watches.
    uint32_t resolve_page_first = address_first >> 12;
 diff --git a/src/xenia/gpu/texture_cache.h b/src/xenia/gpu/texture_cache.h
-index c892eee..4fd1949 100644
+index c892eee32..e5965e9f1 100644
 --- a/src/xenia/gpu/texture_cache.h
 +++ b/src/xenia/gpu/texture_cache.h
 @@ -16,6 +16,7 @@
@@ -24745,7 +24772,7 @@ index c892eee..4fd1949 100644
        textures_;
  
 diff --git a/src/xenia/gpu/vulkan/vulkan_command_processor.cc b/src/xenia/gpu/vulkan/vulkan_command_processor.cc
-index 7df306c..2879d5b 100644
+index 7df306c12..9b426e018 100644
 --- a/src/xenia/gpu/vulkan/vulkan_command_processor.cc
 +++ b/src/xenia/gpu/vulkan/vulkan_command_processor.cc
 @@ -1258,7 +1258,13 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
@@ -24825,7 +24852,7 @@ index 7df306c..2879d5b 100644
  }
  
 diff --git a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc b/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
-index c52875e..95abf10 100644
+index c52875ec6..95abf10fb 100644
 --- a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
 +++ b/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
 @@ -675,6 +675,13 @@ VulkanTextureCache::SamplerParameters VulkanTextureCache::GetSamplerParameters(
@@ -24843,7 +24870,7 @@ index c52875e..95abf10 100644
    parameters.mip_base_map = mip_filter == xenos::TextureFilter::kBaseMap;
  
 diff --git a/src/xenia/ui/d3d12/d3d12_api.h b/src/xenia/ui/d3d12/d3d12_api.h
-index 98eb495..3803cb1 100644
+index 98eb495da..3803cb13d 100644
 --- a/src/xenia/ui/d3d12/d3d12_api.h
 +++ b/src/xenia/ui/d3d12/d3d12_api.h
 @@ -31,6 +31,12 @@
@@ -24860,7 +24887,7 @@ index 98eb495..3803cb1 100644
  
  #endif  // XENIA_UI_D3D12_D3D12_API_H_
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.cc b/src/xenia/ui/d3d12/d3d12_presenter.cc
-index 337cbd9..120aca3 100644
+index 337cbd922..2dd0d7bb5 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.cc
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.cc
 @@ -21,6 +21,9 @@
@@ -24934,7 +24961,7 @@ index 337cbd9..120aca3 100644
        }
      }
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.h b/src/xenia/ui/d3d12/d3d12_presenter.h
-index a02a7e5..1e2efdf 100644
+index a02a7e5b6..1e2efdf02 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.h
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.h
 @@ -102,6 +102,10 @@ class D3D12Presenter final : public Presenter {
@@ -24971,7 +24998,7 @@ index a02a7e5..1e2efdf 100644
          assert_unhandled_case(effect);
          return kGuestOutputPaintRootSignatureCount;
 diff --git a/src/xenia/ui/d3d12/d3d12_provider.cc b/src/xenia/ui/d3d12/d3d12_provider.cc
-index 287b64c..b25a893 100644
+index 287b64cb8..b25a89396 100644
 --- a/src/xenia/ui/d3d12/d3d12_provider.cc
 +++ b/src/xenia/ui/d3d12/d3d12_provider.cc
 @@ -18,6 +18,10 @@
@@ -25034,7 +25061,7 @@ index 287b64c..b25a893 100644
  
 diff --git a/src/xenia/ui/d3d12/nd_nis.h b/src/xenia/ui/d3d12/nd_nis.h
 new file mode 100644
-index 0000000..71baccf
+index 000000000..3b0864225
 --- /dev/null
 +++ b/src/xenia/ui/d3d12/nd_nis.h
 @@ -0,0 +1,450 @@
@@ -25489,7 +25516,7 @@ index 0000000..71baccf
 +
 +#endif  // XENIA_UI_D3D12_WET_NIS_H_
 diff --git a/src/xenia/ui/presenter.cc b/src/xenia/ui/presenter.cc
-index ab28ca4..bec517a 100644
+index ab28ca4b4..7a74de455 100644
 --- a/src/xenia/ui/presenter.cc
 +++ b/src/xenia/ui/presenter.cc
 @@ -10,6 +10,7 @@
@@ -25599,7 +25626,7 @@ index ab28ca4..bec517a 100644
           ffx_last_size.second < output_height_clamped)) {
        // AMD FidelityFX Super Resolution - upsample along at least one axis.
 diff --git a/src/xenia/ui/presenter.h b/src/xenia/ui/presenter.h
-index b1d3822..97856cd 100644
+index b1d38224e..97856cd16 100644
 --- a/src/xenia/ui/presenter.h
 +++ b/src/xenia/ui/presenter.h
 @@ -201,6 +201,10 @@ class Presenter {
@@ -25660,7 +25687,7 @@ index b1d3822..97856cd 100644
      kCount,
    };
 diff --git a/src/xenia/ui/window_win.cc b/src/xenia/ui/window_win.cc
-index f2458b6..dda6828 100644
+index f2458b69d..dda682882 100644
 --- a/src/xenia/ui/window_win.cc
 +++ b/src/xenia/ui/window_win.cc
 @@ -1047,7 +1047,8 @@ LRESULT Win32Window::WndProc(HWND hWnd, UINT message, WPARAM wParam,
@@ -25684,7 +25711,7 @@ index f2458b6..dda6828 100644
  
      case WM_DPICHANGED: {
 diff --git a/src/xenia/ui/windowed_app_context_win.cc b/src/xenia/ui/windowed_app_context_win.cc
-index afee1a4..cfd35d6 100644
+index afee1a44f..cfd35d661 100644
 --- a/src/xenia/ui/windowed_app_context_win.cc
 +++ b/src/xenia/ui/windowed_app_context_win.cc
 @@ -39,30 +39,25 @@ bool Win32WindowedAppContext::Initialize() {
