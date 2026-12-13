@@ -11,7 +11,7 @@ import os, shutil, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xdvdfs_extract as xd
 
-EXPECTED_TITLE_ID = None  # TODO(step 2): NeverDead's title ID, read from the first extraction
+EXPECTED_TITLE_ID = 0x4B4E081F  # NeverDead (USA, Europe), media ID 5D5CA48B, version 0.0.0.9
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "game", "extracted")
 
@@ -30,7 +30,7 @@ def copy_folder(src):
     src = find_xex_folder(os.path.abspath(src))
     if not src:
         sys.exit("No default.xex in that folder (or one or two levels below it). Choose the folder of your "
-                 "extracted NeverDead disc: the one with default.xex and resources")
+                 "extracted NeverDead disc: the one with default.xex, Chars and Envs")
     if os.path.abspath(src) == os.path.abspath(OUT):
         print("   already in place")
         return
@@ -55,7 +55,7 @@ def copy_folder(src):
         done += n
         print(f"\r  {done * 100 // max(total, 1):3d}%  {rel[:60]:60}", end="", flush=True)
     print()
-    for want in ("resources",):
+    for want in ("Chars", "Envs", "FMV", "sounds"):
         if not os.path.isdir(os.path.join(OUT, want)):
             print(f"WARNING: there's no {want} folder: the extracted disc may be incomplete.")
 

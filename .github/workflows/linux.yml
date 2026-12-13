@@ -29,15 +29,15 @@ jobs:
 
       - name: Recompiler for Linux
         run: |
-          cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DSH_HOST_TOOLS_ONLY=ON
+          cmake -S . -B build/host -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DND_HOST_TOOLS_ONLY=ON
           cmake --build build/host --target XenonRecomp
           build/host/thirdparty/XenonRecomp/XenonRecomp/XenonRecomp || true
 
       - name: Windows game, cross-compiled
         run: |
           cmake -S . -B build/windows -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-cross.cmake \
-            -DLLVM_MINGW="$LLVM_MINGW" -DSH_CI_STUB=ON \
-            -DSH_HOST_XENONRECOMP="$PWD/build/host/thirdparty/XenonRecomp/XenonRecomp/XenonRecomp"
+            -DLLVM_MINGW="$LLVM_MINGW" -DND_CI_STUB=ON \
+            -DND_HOST_XENONRECOMP="$PWD/build/host/thirdparty/XenonRecomp/XenonRecomp/XenonRecomp"
           cmake --build build/windows --target NeverDeadRecomp NeverDeadLauncher
           ls -la build/windows/runtime/*.exe
 

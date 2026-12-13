@@ -52,7 +52,7 @@ jobs:
         run: |
           if ('${{ matrix.toolchain }}' -eq 'clang-cl') { $cc = 'clang-cl'; $cxx = 'clang-cl' } else { $cc = 'clang'; $cxx = 'clang++' }
           & $cxx --version
-          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_COMPILER=$cc" "-DCMAKE_CXX_COMPILER=$cxx" -DSH_CI_STUB=ON
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_C_COMPILER=$cc" "-DCMAKE_CXX_COMPILER=$cxx" -DND_CI_STUB=ON
 
       - name: Compile the NVIDIA Image Scaling shader
         if: matrix.toolchain == 'llvm-mingw'

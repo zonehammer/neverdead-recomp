@@ -4,7 +4,7 @@
 # compiled, as SDL's Windows core needs it, but never started). Windows only; the
 # runtime falls back to XInput if SDL is missing or fails to start.
 # SDL 2.30 (fetched by tools/fetch_deps.py; the DualSense Edge needs 2.26+),
-# or Xenia's 2.24 with -DSH_SDL2_NEW=OFF. Each version gets its
+# or Xenia's 2.24 with -DND_SDL2_NEW=OFF. Each version gets its
 # own build folder - a folder that held one version's generated headers breaks
 # the other's build.)
 option(ND_SDL2_NEW "Controllers through SDL 2.30 (thirdparty/SDL2)" ON)

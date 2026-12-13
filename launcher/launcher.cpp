@@ -601,19 +601,19 @@ namespace
     }
 
     // ---- Saves: back up and import ----
-    // The saves are game\hdd\content\4E4D07F0\00000001 (Fracture's save
+    // The saves are game\hdd\content\4B4E081F\00000001 (Fracture's save
     // packages, e.g. PROFILE.PRF, each a folder plus a .name file), the
     // achievements game\hdd\achievements.ini. Xenia keeps the same
-    // 4E4D07F0\00000001 folder under content\<profile id>.
-    fs::path SaveFolder() { return s_hddDir / L"content" / L"4E4D07F0" / L"00000001"; }
+    // 4B4E081F\00000001 folder under content\<profile id>.
+    fs::path SaveFolder() { return s_hddDir / L"content" / L"4B4E081F" / L"00000001"; }
 
     bool SameName(const fs::path& p, const wchar_t* name) { return _wcsicmp(p.filename().c_str(), name) == 0; }
 
-    // Fracture's save folder: 4E4D07F0\00000001 with something in it.
+    // Fracture's save folder: 4B4E081F\00000001 with something in it.
     bool IsSaveDir(const fs::path& dir)
     {
         std::error_code ec;
-        return SameName(dir, L"00000001") && SameName(dir.parent_path(), L"4E4D07F0") && fs::is_directory(dir, ec) &&
+        return SameName(dir, L"00000001") && SameName(dir.parent_path(), L"4B4E081F") && fs::is_directory(dir, ec) &&
                !fs::is_empty(dir, ec);
     }
 
@@ -787,7 +787,7 @@ namespace
         {
             fs::remove_all(temp, ec);
             MessageBoxW(s_window,
-                        L"No NeverDead saves found there (a 4E4D07F0\\00000001 folder).",
+                        L"No NeverDead saves found there (a 4B4E081F\\00000001 folder).",
                         L"NeverDead Launcher", MB_ICONWARNING);
             return;
         }

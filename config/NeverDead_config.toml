@@ -1,9 +1,8 @@
-# XenonRecomp config for NeverDead (2011) (Xbox 360).
+# XenonRecomp config for NeverDead (2011) (Xbox 360, title ID 4B4E081F, media ID 5D5CA48B,
+# version 0.0.0.9; tested disc: NeverDead (USA, Europe) (En,Fr,De,Es,It)).
 # Paths are relative to this file. Build the `recompile` target to run it.
 #
-# Step 2 of the plan fills this in from the extracted default.xex: the title ID,
-# the register helper addresses (tools/find_helpers.py), setjmp/longjmp, and the
-# function extents the analyser gets wrong. Until then it only names the files.
+# Code lives in .text and in Bink's own BINK and RADCODE sections.
 [main]
 file_path = "../game/extracted/default.xex"
 out_directory_path = "../generated/ppc"
@@ -18,17 +17,23 @@ cr_as_local = false
 non_argument_as_local = false
 non_volatile_as_local = false
 
-# TODO(step 2): register save/restore helpers and setjmp/longjmp.
-# restgprlr_14_address = 0x0
-# savegprlr_14_address = 0x0
-# restfpr_14_address   = 0x0
-# savefpr_14_address   = 0x0
-# restvmx_14_address   = 0x0
-# savevmx_14_address   = 0x0
-# restvmx_64_address   = 0x0
-# savevmx_64_address   = 0x0
-# setjmp_address  = 0x0
-# longjmp_address = 0x0
+# Register save/restore helpers (tools/find_helpers.py; callers counted across each
+# helper block: savegprlr 8,242 bl, restgprlr 13,476 tail branches, savefpr 594,
+# restfpr 925, savevmx_64 38, restvmx_64 41; the _14 vmx pair has no callers).
+restgprlr_14_address = 0x8278CD60
+savegprlr_14_address = 0x8278CD10
+restfpr_14_address   = 0x8278D4AC
+savefpr_14_address   = 0x8278D460
+restvmx_14_address   = 0x8278E458
+savevmx_14_address   = 0x8278E1C0
+restvmx_64_address   = 0x8278E4EC
+savevmx_64_address   = 0x8278E254
+
+# CRT setjmp/longjmp (found by hand). setjmp (3 bl callers) is not in .pdata; a stub at
+# 0x8278EBA0 (3 callers) branches to 0x8278EAB8, probably the extended setjmp. longjmp
+# is in .pdata (size 0x314; 6 bl callers and a tail branch from 0x826E954C).
+setjmp_address  = 0x8278EBB0
+longjmp_address = 0x8278E7A0
 
 # Skip inter-function padding (all-zero words) as non-code.
 invalid_instructions = [

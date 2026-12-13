@@ -42,7 +42,7 @@ using namespace nd;
 static void BackUpSaves(const fs::path& hdd)
 {
     std::error_code ec;
-    fs::path saves = hdd / "content" / "4E4D07F0";
+    fs::path saves = hdd / "content" / "4B4E081F";
     if (!fs::exists(saves, ec) || fs::is_empty(saves, ec))
         return;
     auto read = [](const fs::path& p) {
@@ -74,7 +74,7 @@ static void BackUpSaves(const fs::path& hdd)
             backups.push_back(it->path());
     std::sort(backups.begin(), backups.end());
     auto now = collect(saves, hdd / "achievements.ini");
-    if (!backups.empty() && collect(backups.back() / "4E4D07F0", backups.back() / "achievements.ini") == now)
+    if (!backups.empty() && collect(backups.back() / "4B4E081F", backups.back() / "achievements.ini") == now)
     {
         Log("Saves: unchanged since the last backup (%s)", backups.back().filename().string().c_str());
         return;
@@ -84,7 +84,7 @@ static void BackUpSaves(const fs::path& hdd)
     std::strftime(name, sizeof(name), "auto-%Y-%m-%d_%H-%M-%S", std::localtime(&t));
     fs::path dst = root / name;
     fs::create_directories(dst, ec);
-    fs::copy(saves, dst / "4E4D07F0", fs::copy_options::recursive, ec);
+    fs::copy(saves, dst / "4B4E081F", fs::copy_options::recursive, ec);
     if (fs::exists(hdd / "achievements.ini"))
         fs::copy_file(hdd / "achievements.ini", dst / "achievements.ini", ec);
     if (ec)

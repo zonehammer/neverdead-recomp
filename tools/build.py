@@ -229,7 +229,7 @@ def main_linux(args):
         step("Building the recompiler for this machine")
         host_build = os.path.join(BUILD, "host")
         configure = (["cmake", "-S", REPO, "-B", host_build, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
-                      f"-DCMAKE_C_COMPILER={host_cc}", f"-DCMAKE_CXX_COMPILER={host_cxx}", "-DSH_HOST_TOOLS_ONLY=ON"]
+                      f"-DCMAKE_C_COMPILER={host_cc}", f"-DCMAKE_CXX_COMPILER={host_cxx}", "-DND_HOST_TOOLS_ONLY=ON"]
                      + [f"-DCMAKE_{k}={os.environ[k]}" for k in ("AR", "RANLIB") if os.environ.get(k)])
         build = ["cmake", "--build", host_build, "--target", "XenonRecomp"]
         run(configure)
@@ -248,7 +248,7 @@ def main_linux(args):
     win_build = os.path.join(BUILD, "windows")
     configure = ["cmake", "-S", REPO, "-B", win_build, "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={build_type}",
                  f"-DCMAKE_TOOLCHAIN_FILE={os.path.join(REPO, 'cmake', 'mingw-cross.cmake')}",
-                 f"-DLLVM_MINGW={mingw}", f"-DSH_HOST_XENONRECOMP={os.path.abspath(host_recomp)}"]
+                 f"-DLLVM_MINGW={mingw}", f"-DND_HOST_XENONRECOMP={os.path.abspath(host_recomp)}"]
     step("Configuring the Windows build")
     run(configure)
 

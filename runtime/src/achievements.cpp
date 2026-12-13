@@ -28,7 +28,7 @@ namespace nd::achievements
         uint32_t Be32(const uint8_t* p) { return uint32_t(p[0]) << 24 | p[1] << 16 | p[2] << 8 | p[3]; }
         uint64_t Be64(const uint8_t* p) { return uint64_t(Be32(p)) << 32 | Be32(p + 4); }
 
-        // The SPA resource is named after the title id ("4E4D07F0").
+        // The SPA resource is named after the title id ("4B4E081F").
         bool FindSpa(uint32_t& address, uint32_t& size)
         {
             uint32_t info = XexHeaderField(g_module.guestHeader, 0x000002FF);
