@@ -1269,7 +1269,7 @@ namespace
 #else
                 Row("Field of view", "The game's camera field of view. 65 is the game's own.");
 #endif
-                ImGui::SliderInt("##camfov", &pick, 50, 110, "%d\xC2\xB0");
+                ImGui::SliderInt("##camfov", &pick, 50, GAME_ND ? 170 : 110, "%d\xC2\xB0");
                 if (pick != fov)
                     nd::options::SetCameraFov(pick);
             }
