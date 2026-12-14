@@ -197,8 +197,11 @@ namespace nd::options
             std::fprintf(f, "effects_30fps = %d\n", s_effects30.load());
             std::fprintf(f, "# achievement_popups: show \"Achievement unlocked\" pop-ups (1) or not (0)\n");
             std::fprintf(f, "achievement_popups = %d\n", s_achievementPopups.load());
-            std::fprintf(f, "# video_mode: 1 = while a video plays, run at 30 FPS with the slower thread wake-ups (avoids video flicker)\n");
-            std::fprintf(f, "video_mode = %d\n", s_videoMode.load());
+            if (!GAME_ND)
+            {
+                std::fprintf(f, "# video_mode: 1 = while a video plays, run at 30 FPS with the slower thread wake-ups (avoids video flicker)\n");
+                std::fprintf(f, "video_mode = %d\n", s_videoMode.load());
+            }
 #if GAME_WET
             std::fprintf(f, "# cutscene_30fps: 1 = in-game cutscenes run at 30 FPS, as on the console (keeps speech in sync)\n");
             std::fprintf(f, "cutscene_30fps = %d\n", s_cutsceneFps.load());
@@ -519,7 +522,7 @@ namespace nd::options
     int MonitorRefreshRate() { return MonitorHz(); }
     int ConfiguredFps() { return s_fps; }
     namespace { int CurrentFps() { return Fps(); } }
-    bool VideoMode() { return s_videoMode != 0; }
+    bool VideoMode() { return GAME_ND || s_videoMode != 0; }   // NeverDead: always (no option)
     bool CutsceneFps30() { return s_cutsceneFps != 0; }
     void SetCutsceneFps30(bool v)
     {

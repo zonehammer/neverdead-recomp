@@ -1468,9 +1468,11 @@ namespace
                     Note(text);
                 }
             }
+#if !GAME_ND   // NeverDead: videos always run at 30 FPS
             bool videoMode = nd::options::VideoMode();
             if (RowCheck("Videos at 30 FPS", &videoMode, "Avoids flicker in the game's videos."))
                 nd::options::SetVideoMode(videoMode);
+#endif
 #if GAME_WET
             bool cutsceneFps = nd::options::CutsceneFps30();
             if (RowCheck("Cutscenes at 30 FPS", &cutsceneFps, "In-game cutscenes as on the console, which keeps speech in sync."))

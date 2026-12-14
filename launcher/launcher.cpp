@@ -566,7 +566,6 @@ namespace
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("shader_cache", Checked(kShaderCache));
-        s_ini.Set("video_mode", Checked(kVideoMode));
         s_ini.Set("achievement_popups", Checked(kPopups));
         s_ini.Set("skip_intro", Checked(kSkipIntro));
         s_ini.Set("anisotropic_filtering", Checked(kAniso));
@@ -1427,7 +1426,6 @@ namespace
               clampIni("resolution_scale", 1, 1, 3) - 1);
         Check(kFullscreen, L"Borderless fullscreen", 22, 90, ini.Get("fullscreen", 0) != 0, 146);
         Check(kShowFps, L"Show FPS counter", 170, 90, ini.Get("show_fps", 0) != 0, 160);
-        Check(kVideoMode, L"Videos at 30 FPS", 22, 114, ini.Get("video_mode", 1) != 0, 140);
         Check(kSkipIntro, L"Skip intro movies", 170, 114, ini.Get("skip_intro", 1) != 0, 160);
         {
             static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
