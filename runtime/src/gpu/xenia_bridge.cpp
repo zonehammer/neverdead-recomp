@@ -124,17 +124,22 @@ namespace
         // Like Xenia's PhysicalHeap::TriggerCallbacks: the callbacks may invalidate
         // a wider range than the written page (up to 256 KB around it); unwatching
         // what all of them invalidated saves a fault per neighbouring page.
+        // All under s_watchLock, which EnablePhysicalMemoryAccessCallbacks takes
+        // too: otherwise the GPU thread could upload a neighbouring page again and
+        // watch it between the callbacks and the unwatch below, which then removed
+        // that new watch. The GPU kept that page as valid with nothing watching
+        // it, so the game's later writes never reached the GPU: models drawn from
+        // stale data (exploded, see-through) until a restart (NeverDead, after
+        // pausing; most often under Proton, where changing protection is slower).
+        std::lock_guard lock(s_watchLock);
+        if (s_watches.empty())
+            return;
         uint64_t first = 0, last = UINT32_MAX;
+        for (auto& w : s_watches)
         {
-            std::lock_guard lock(s_watchLock);
-            if (s_watches.empty())
-                return;
-            for (auto& w : s_watches)
-            {
-                auto r = w->callback(w->context, physStart, length, false);
-                first = std::max<uint64_t>(first, r.first);
-                last = std::min<uint64_t>(last, uint64_t(r.first) + std::max<uint32_t>(r.second, 1) - 1);
-            }
+            auto r = w->callback(w->context, physStart, length, false);
+            first = std::max<uint64_t>(first, r.first);
+            last = std::min<uint64_t>(last, uint64_t(r.first) + std::max<uint32_t>(r.second, 1) - 1);
         }
         uint64_t reqLast = uint64_t(physStart) + length - 1;
         first = std::min<uint64_t>(first, physStart);
@@ -184,7 +189,10 @@ namespace xe
                                                      bool enable_invalidation_notifications, bool)
     {
         if (enable_invalidation_notifications)
+        {
+            std::lock_guard lock(s_watchLock);   // see OnPhysicalWrite
             nd::renderer_host::WatchPhysical(physical_address, length);
+        }
     }
 
     // No native message boxes: log and carry on (FatalError aborts afterwards).
