@@ -8,6 +8,7 @@ namespace nd::options
     void Load();
     void Save();
     void ResetDefaults();   // F1: options back to their defaults (not key bindings, window or graphics card choices)
+    void ApplyHandheldPreset();   // F1 / launcher: settings for handheld APUs (Z1 Extreme class); resolution needs a restart
 
     // Frame rate: 30 (the game's own), 60, 120 or 144. F6 cycles through them.
     int Fps();              // in effect (30 while video mode holds it)

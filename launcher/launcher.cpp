@@ -118,7 +118,7 @@ namespace
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kWidescreen, kCameraSpeed, kCameraSpeedValue, kCameraSpeedV, kCameraSpeedVValue,
+        kMonitor, kPadTest, kAchievements, kWidescreen, kCameraSpeed, kCameraSpeedValue, kCameraSpeedV, kCameraSpeedVValue, kHandheld,
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
@@ -1454,6 +1454,7 @@ namespace
         Label(L"Monitor", 362, 144, 56);
         FillMonitors(Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, 420, 142, 246, 200, kMonitor),
                      ini.GetString("monitor", ""));
+        Make(L"BUTTON", L"Handheld preset", BS_PUSHBUTTON | WS_TABSTOP, 362, 170, 150, 24, kHandheld);
 
         // Controls
         Group(L"Controls", 10, 210, 330, 198);
@@ -1544,6 +1545,27 @@ namespace
             switch (LOWORD(wp))
             {
             case kPlay: Play(); return 0;
+            case kHandheld:
+                // Handheld PCs (Ryzen Z1 Extreme class): 720p + FSR, FXAA, 60 FPS,
+                // render target path, motion blur / depth of field off, shaders first.
+                SendMessageW(Item(kResolution), CB_SETCURSEL, 0, 0);
+                SendMessageW(Item(kFilter), CB_SETCURSEL, 2, 0);
+                SendMessageW(Item(kAntialiasing), CB_SETCURSEL, 1, 0);
+                for (size_t i = 0; i < s_fpsValues.size(); i++)
+                    if (s_fpsValues[i] == 60)
+                        SendMessageW(Item(kFps), CB_SETCURSEL, WPARAM(i), 0);
+                SendMessageW(Item(kAsyncShaders), BM_SETCHECK, BST_CHECKED, 0);
+                SendMessageW(Item(kShaderPreload), BM_SETCHECK, BST_CHECKED, 0);
+                SendMessageW(Item(kShaderCache), BM_SETCHECK, BST_CHECKED, 0);
+                s_ini.Set("motion_blur", 0);
+                s_ini.Set("depth_of_field", 0);
+                s_ini.Set("rov_path", 0);
+                s_ini.Set("gpu_wait", 1);
+                SaveSettings();
+                MessageBoxW(s_window, L"Handheld settings applied: 720p upscaled with AMD FSR, FXAA, 60 FPS, "
+                            L"motion blur and depth of field off, shaders built before play.",
+                            L"Handheld preset", MB_OK | MB_ICONINFORMATION);
+                return 0;
             case kSaves:
                 switch (ButtonMenu(kSaves, { { kMenuOpenSaves, L"Open the saves folder" },
                                              { 0, nullptr },

@@ -1661,6 +1661,26 @@ namespace
             ImGui::SameLine();
             if (ImGui::SmallButton("Reset to defaults"))
                 ImGui::OpenPopup("Reset all options?");
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Handheld preset"))
+                ImGui::OpenPopup("Use the handheld preset?");
+            if (ImGui::BeginPopupModal("Use the handheld preset?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::TextUnformatted("For handheld PCs (Ryzen Z1 Extreme and similar):");
+                ImGui::TextDisabled("720p upscaled with AMD FSR, FXAA, 60 FPS, render target path,");
+                ImGui::TextDisabled("motion blur and depth of field off, shaders built before play.");
+                ImGui::TextDisabled("The resolution and render path change at the next start.");
+                ImGui::Spacing();
+                if (ImGui::Button("Apply"))
+                {
+                    nd::options::ApplyHandheldPreset();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel"))
+                    ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
             if (ImGui::BeginPopupModal("Reset all options?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextUnformatted("Every option goes back to its default.");

@@ -403,6 +403,27 @@ namespace nd::options
         Log("Options: reset to defaults");
     }
 
+    // Handheld preset (Ryzen Z1 Extreme / 780M class, 1080p screens): native
+    // 720p upscaled with FSR, FXAA, 60 FPS, the render target path (ROV is slow
+    // on AMD), and the costliest post effects off. Shaders build before play.
+    void ApplyHandheldPreset()
+    {
+        s_scale = 1;
+        s_aa = 1;
+        s_filter = 2;
+        s_fps = 60;
+        s_rov = false;
+        s_motionBlur = false;
+        s_depthOfField = false;
+        s_shaderCache = true;
+        s_asyncShaders = true;
+        s_shaderPreload = true;
+        s_gpuWait = true;
+        ApplyFps();
+        Save();
+        Log("Options: handheld preset");
+    }
+
     void Load()
     {
         if (s_defaults.empty())
