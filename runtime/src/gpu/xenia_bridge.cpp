@@ -1730,8 +1730,8 @@ namespace
             if (ImGui::BeginPopupModal("Use the handheld preset?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
             {
                 ImGui::TextUnformatted("For handheld PCs (Ryzen Z1 Extreme and similar):");
-                ImGui::TextDisabled("720p upscaled with AMD FSR, FXAA, 60 FPS, render target path,");
-                ImGui::TextDisabled("shaders built before play. 40 FPS suits 120 Hz handheld screens.");
+                ImGui::TextDisabled("720p upscaled with AMD FSR, FXAA, 40 FPS, render target path,");
+                ImGui::TextDisabled("shaders built before play.");
                 ImGui::TextDisabled("The resolution and render path change at the next start.");
                 ImGui::Spacing();
                 if (ImGui::Button("Apply"))

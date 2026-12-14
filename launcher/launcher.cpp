@@ -1405,7 +1405,7 @@ namespace
             if (s_fpsValues[i] == fps)
                 fpsIndex = int(i);
         HWND fpsCombo = Combo(kFps, 140, 28, 186,
-                              { L"30 (original)", L"40 (handheld, 120 Hz screens)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0);
+                              { L"30 (original)", L"40 (handheld)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0);
         if (fpsIndex < 0)
         {
             // A custom rate from neverdead.ini: keep it as its own choice.
@@ -1529,13 +1529,13 @@ namespace
             {
             case kPlay: Play(); return 0;
             case kHandheld:
-                // Handheld PCs (Ryzen Z1 Extreme class): 720p + FSR, FXAA, 60 FPS,
+                // Handheld PCs (Ryzen Z1 Extreme class): 720p + FSR, FXAA, 40 FPS,
                 // render target path, shaders built first.
                 SendMessageW(Item(kResolution), CB_SETCURSEL, 0, 0);
                 SendMessageW(Item(kFilter), CB_SETCURSEL, 2, 0);
                 SendMessageW(Item(kAntialiasing), CB_SETCURSEL, 1, 0);
                 for (size_t i = 0; i < s_fpsValues.size(); i++)
-                    if (s_fpsValues[i] == 60)
+                    if (s_fpsValues[i] == 40)
                         SendMessageW(Item(kFps), CB_SETCURSEL, WPARAM(i), 0);
                 SendMessageW(Item(kAsyncShaders), BM_SETCHECK, BST_CHECKED, 0);
                 SendMessageW(Item(kShaderPreload), BM_SETCHECK, BST_CHECKED, 0);
@@ -1543,7 +1543,7 @@ namespace
                 SendMessageW(Item(kRenderPath), CB_SETCURSEL, 0, 0);
                 s_ini.Set("gpu_wait", 1);
                 SaveSettings();
-                MessageBoxW(s_window, L"Handheld settings applied: 720p upscaled with AMD FSR, FXAA, 60 FPS, "
+                MessageBoxW(s_window, L"Handheld settings applied: 720p upscaled with AMD FSR, FXAA, 40 FPS, "
                             L"render target path, shaders built before play.",
                             L"Handheld preset", MB_OK | MB_ICONINFORMATION);
                 return 0;

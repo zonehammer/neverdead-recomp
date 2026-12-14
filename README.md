@@ -36,8 +36,8 @@ What's done:
       again. ROV stays available as **Render path** in the launcher and the F1 menu (`rov_path = 1`). About 3.4 ms of GPU time
       per frame instead of about 6.5 ms on ROV at 2x scale.
 - [x] Handheld preset (launcher and F1 menu) for handheld PCs such as the ROG Ally or
-      Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 60 FPS, render target
-      path, shaders built before play. A 40 FPS choice suits 120 Hz handheld screens
+      Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 40 FPS (divides evenly into
+      120 Hz screens), render target path, shaders built before play
 - [x] F1 settings overlay with Reset to defaults; launcher with saves, backups and key binding
 
 Next:

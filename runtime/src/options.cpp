@@ -411,7 +411,7 @@ namespace nd::options
         s_scale = 1;
         s_aa = 1;
         s_filter = 2;
-        s_fps = 60;
+        s_fps = 40;
         s_rov = false;
         s_motionBlur = false;
         s_depthOfField = false;
