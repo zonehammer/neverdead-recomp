@@ -187,8 +187,8 @@ namespace nd::options
             std::fprintf(f, "camera_speed = %d\n", s_cameraSpeed.load());
             std::fprintf(f, "# camera_speed_vertical: right stick vertical camera turn speed (EXPERIMENTAL), 25-200 (100 = as the game has it)\n");
             std::fprintf(f, "camera_speed_vertical = %d\n", s_cameraSpeedV.load());
-#elif GAME_FR
-            std::fprintf(f, "# field_of_view: horizontal field of view in degrees, 50-110 (52 = the game's own)\n");
+#elif GAME_FR || GAME_ND
+            std::fprintf(f, "# field_of_view: horizontal field of view in degrees, 50-110 (%d = the game's own)\n", GAME_ND ? 77 : 52);
             std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
 #else
             std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
@@ -432,7 +432,7 @@ namespace nd::options
                 else if (!std::strcmp(key, "field_of_view")) s_cameraFov = Clamp(value, 50, 250);
                 else if (!std::strcmp(key, "camera_speed")) s_cameraSpeed = Clamp(value, 50, 2400);
                 else if (!std::strcmp(key, "camera_speed_vertical")) s_cameraSpeedV = Clamp(value, 25, 200);
-#elif GAME_FR
+#elif GAME_FR || GAME_ND
                 else if (!std::strcmp(key, "field_of_view")) s_cameraFov = Clamp(value, 50, 110);
 #else
                 else if (!std::strcmp(key, "camera_fov")) s_cameraFov = Clamp(value, 50, 110);

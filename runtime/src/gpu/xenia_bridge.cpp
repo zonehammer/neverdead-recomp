@@ -1259,10 +1259,12 @@ namespace
                     nd::options::SetCameraSpeedVertical(pick);
             }
 #endif
-#if GAME_DS || GAME_FR
+#if GAME_DS || GAME_FR || GAME_ND
             {
                 int fov = nd::options::CameraFov(), pick = fov;
-#if GAME_FR
+#if GAME_ND
+                Row("Field of view", "Horizontal, in degrees at 16:9 (wider screens see more at the sides). 77 is the game's own.");
+#elif GAME_FR
                 Row("Field of view", "Horizontal, in degrees at 16:9 (wider screens see more at the sides). 52 is the game's own.");
 #else
                 Row("Field of view", "The game's camera field of view. 65 is the game's own.");
