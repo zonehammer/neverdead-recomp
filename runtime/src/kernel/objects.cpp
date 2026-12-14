@@ -9,6 +9,11 @@
 #include <cstdlib>
 
 #include <unordered_map>
+#include <chrono>
+#include <mutex>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace nd
 {
@@ -71,6 +76,38 @@ namespace nd
         DispatchNotifyLocked(obj);
     }
 
+    // ND_WAIT_AB=1 (test): the whole-millisecond waits turn off and on every
+    // 20 s and the process's CPU time for each stretch is logged.
+    static bool WaitCeil()
+    {
+#ifdef _WIN32
+        static const bool ab = std::getenv("ND_WAIT_AB") != nullptr;
+        if (!ab)
+            return true;
+        static std::mutex m;
+        static auto start = std::chrono::steady_clock::now();
+        static int phase = -1;
+        static double cpuAt = 0;
+        std::lock_guard g(m);
+        int now = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() / 20);
+        if (now != phase)
+        {
+            FILETIME c, e, k, u;
+            GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
+            auto secs = [](FILETIME f) { return (double(f.dwHighDateTime) * 4294967296.0 + f.dwLowDateTime) / 1e7; };
+            double cpu = secs(k) + secs(u);
+            if (phase >= 0 && now == phase + 1)
+                Log("Wait A/B: %s, 20 s used %.1f CPU seconds (%.0f%% of one core)",
+                    (phase & 1) ? "whole ms" : "as before", cpu - cpuAt, (cpu - cpuAt) * 5);
+            phase = now;
+            cpuAt = cpu;
+        }
+        return (phase & 1) != 0;
+#else
+        return true;
+#endif
+    }
+
     bool DispatchWait(std::unique_lock<std::mutex>& lock, KObject* const* objs, size_t count,
                       std::optional<std::chrono::steady_clock::time_point> until)
     {
@@ -84,11 +121,22 @@ namespace nd
         {
             if (until)
             {
-                if (w.cv.wait_until(lock, *until) == std::cv_status::timeout)
+                // libc++ on Windows waits in whole milliseconds, rounded down:
+                // the last part of every timed wait (under 1 ms) became a
+                // zero-length wait, over and over, keeping a core busy until the
+                // deadline. Wait at least 1 ms instead (a guest timeout can end
+                // up to 1 ms late, like Sleep on Windows).
+                auto now = std::chrono::steady_clock::now();
+                if (now >= *until)
                 {
                     timedOut = !w.notified;
                     break;
                 }
+                auto left = *until - now;
+                if (WaitCeil())
+                    left = std::chrono::ceil<std::chrono::milliseconds>(left) + std::chrono::microseconds(500);
+                w.cv.wait_for(lock, left);
+                continue;
             }
             else
                 w.cv.wait(lock);
