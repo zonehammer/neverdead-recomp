@@ -18,7 +18,17 @@
 #include "log.h"
 #include "options.h"
 
+#include "ppc_context.h"
+
+#include <chrono>
+#include <cstdlib>
 #include <cstring>
+#include <mutex>
+#include <thread>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace
 {
@@ -41,5 +51,78 @@ namespace nd::game
         nd::St32(kMaxFps, w);
         nd::Log("Frame rate: game's frame limiter now %d FPS", int(want));
     }
+}
+
+// The limiter's wait (sub_82221988) is a loop: while less than 1 / max FPS has
+// passed since the last frame, call sub_826C86E0 (Sleep(0)) and look again. On
+// the console that yields to other threads; here it keeps a CPU core at 100%
+// the whole time, which on a handheld takes power from the GPU. When called
+// from that loop (f0 = seconds since the last frame, f31 = the frame time it
+// waits for), the thread now really sleeps until about 1 ms before the end, and
+// the loop's own last checks keep the pacing exact.
+namespace
+{
+    void SleepSeconds(double s)
+    {
+#ifdef _WIN32
+        static thread_local HANDLE timer = [] {
+            HANDLE h = CreateWaitableTimerExW(nullptr, nullptr, 0x00000002 /* CREATE_WAITABLE_TIMER_HIGH_RESOLUTION */,
+                                              TIMER_ALL_ACCESS);
+            return h ? h : CreateWaitableTimerW(nullptr, TRUE, nullptr);
+        }();
+        LARGE_INTEGER due;
+        due.QuadPart = -int64_t(s * 1e7);   // relative, 100 ns units
+        if (timer && SetWaitableTimer(timer, &due, 0, nullptr, nullptr, FALSE))
+            WaitForSingleObject(timer, 100);
+        else
+            Sleep(DWORD(s * 1000));
+#else
+        std::this_thread::sleep_for(std::chrono::duration<double>(s));
+#endif
+    }
+
+    // ND_LIMITER_AB=1 (test): sleeping turns off and on every 20 s and the
+    // process's CPU time for each stretch is logged.
+    bool LimiterSleeps()
+    {
+#ifdef _WIN32
+        static const bool ab = std::getenv("ND_LIMITER_AB") != nullptr;
+        if (ab)
+        {
+            static std::mutex m;
+            static auto start = std::chrono::steady_clock::now();
+            static int phase = -1;
+            static double cpuAt = 0;
+            std::lock_guard g(m);
+            int now = int(std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() / 20);
+            if (now != phase)
+            {
+                FILETIME c, e, k, u;
+                GetProcessTimes(GetCurrentProcess(), &c, &e, &k, &u);
+                auto secs = [](FILETIME f) { return (double(f.dwHighDateTime) * 4294967296.0 + f.dwLowDateTime) / 1e7; };
+                double cpu = secs(k) + secs(u);
+                if (phase >= 0 && now == phase + 1)
+                    nd::Log("Limiter A/B: %s, 20 s used %.1f CPU seconds (%.0f%% of one core)",
+                            (phase & 1) ? "sleeping" : "spinning", cpu - cpuAt, (cpu - cpuAt) * 5);
+                phase = now;
+                cpuAt = cpu;
+            }
+            return (phase & 1) != 0;
+        }
+#endif
+        return true;
+    }
+}
+
+extern "C" void __imp__sub_826C86E0(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_826C86E0)
+{
+    if (uint32_t(ctx.lr) == 0x82221A34 && LimiterSleeps())
+    {
+        double left = ctx.f31.f64 - ctx.f0.f64;
+        if (left > 0.002 && left < 0.1)
+            SleepSeconds(left - 0.0012);
+    }
+    __imp__sub_826C86E0(ctx, base);
 }
 #endif
