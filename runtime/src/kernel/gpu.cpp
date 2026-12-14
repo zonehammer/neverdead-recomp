@@ -839,7 +839,7 @@ namespace nd
     }
 }
 
-#if GAME_SH
+#if GAME_SH || GAME_ND
 namespace nd::game { void OnFramePresented(); }
 #endif
 
@@ -851,7 +851,7 @@ static void NotePerformance()
 #if GAME_FNC
     nd::fnc::FrameTick();
 #endif
-#if GAME_SH
+#if GAME_SH || GAME_ND
     nd::game::OnFramePresented();   // nd_fps.cpp: real frame time as the game's step
 #endif
     using clock = std::chrono::steady_clock;
