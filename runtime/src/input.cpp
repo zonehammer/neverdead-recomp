@@ -1135,7 +1135,49 @@ namespace nd
         return user == 0;   // keyboard / virtual pad
     }
 
+    namespace
+    {
+        bool ReadPad(uint32_t user, HostPadState& out);
+    }
+
+    // The game reads the controller many times a frame (more while the sword is
+    // out), and a fresh read of player 1 costs dozens of system calls: every
+    // bound key, the foreground window, the mouse clip and cursor. At 60+ FPS that
+    // was most of the main thread. One fresh read per millisecond is shared by
+    // all the reads in it, so the game still sees input within a millisecond.
     bool HostPadGetState(uint32_t user, HostPadState& out)
+    {
+        if (user != 0)
+            return ReadPad(user, out);
+        static std::mutex lock;
+        static HostPadState last;
+        static bool lastOk = false;
+        static std::chrono::steady_clock::time_point at{};
+        static uint32_t reads = 0, fresh = 0;
+        static std::chrono::steady_clock::time_point since = std::chrono::steady_clock::now();
+        std::lock_guard g(lock);
+        auto now = std::chrono::steady_clock::now();
+        reads++;
+        if (now - at >= std::chrono::milliseconds(1))
+        {
+            lastOk = ReadPad(0, last);
+            at = now;
+            fresh++;
+        }
+        if (now - since >= std::chrono::seconds(10))
+        {
+            double secs = std::chrono::duration<double>(now - since).count();
+            Log("Input: %.0f controller reads/s by the game, %.0f fresh", reads / secs, fresh / secs);
+            reads = fresh = 0;
+            since = now;
+        }
+        out = last;
+        return lastOk;
+    }
+
+    namespace
+    {
+    bool ReadPad(uint32_t user, HostPadState& out)
     {
         out = {};
         if (user != 0 && !AllPadsConnected())
@@ -1237,6 +1279,7 @@ namespace nd
         LogButtons(out.buttons);
         Recording().Note(out);
         return true;
+    }
     }
 
     bool HostPadSetVibration(uint32_t user, uint16_t left, uint16_t right)

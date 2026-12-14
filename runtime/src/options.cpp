@@ -585,7 +585,9 @@ namespace nd::options
         s_filmGrain = 100;
         s_fov = 90;
         s_refreshGpuMemory = false;
-        s_rov = false;
+#if !GAME_ND
+        s_rov = false;   // NeverDead: the launcher and ini pick the render path
+#endif
         s_gpuWait = false;
 #endif
         if (const char* v = std::getenv("ND_FPS"))
