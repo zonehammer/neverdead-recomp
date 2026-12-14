@@ -14,7 +14,7 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-**1.1.0 released.** Playable from the title screen through gameplay with picture, audio,
+**1.1.1 released.** Playable from the title screen through gameplay with picture, audio,
 input and saves. Settings are in the launcher (before play) and the F1 menu (in game).
 
 What's done:
@@ -42,7 +42,7 @@ What's done:
 
 Next:
 
-- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset
+- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept
 - [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
       (texture cache size on shared memory)
 - [ ] Confirm game speed at 40 and 120 FPS through a full level
