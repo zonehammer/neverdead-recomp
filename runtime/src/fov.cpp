@@ -188,6 +188,17 @@ PPC_FUNC(sub_821E6938)
 extern "C" void __imp__sub_821E6840(PPCContext& ctx, uint8_t* base);
 PPC_FUNC(sub_821E6840)
 {
+    // sub_82386C40 (pause screen and other short camera changes) reads the
+    // camera's horizontal FOV back (+252), already widened, and later puts it
+    // back through this setter: widening it again made the FOV grow with every
+    // pause until the picture broke up. That value goes in as it is.
+    if (uint32_t(ctx.lr) == 0x82386F38)
+    {
+        bool wideNow = nd::options::CameraFov() != 77 || nd::renderer::DisplayAspect() / (16.0 / 9.0) > 1.001;
+        __imp__sub_821E6840(ctx, base);
+        NoteSet(base, wideNow);
+        return;
+    }
     bool widened = WidenSetter(ctx, base);
     __imp__sub_821E6840(ctx, base);
     NoteSet(base, widened);
