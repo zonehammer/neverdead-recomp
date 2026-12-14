@@ -95,6 +95,7 @@ DECLARE_int32(draw_resolution_scale_y);
 #if ND_HAVE_D3D12
 DECLARE_bool(d3d12_allow_variable_refresh_rate_and_tearing);
 DECLARE_string(render_target_path_d3d12);
+DECLARE_bool(fixed16_render_target_as_float);
 #endif
 DECLARE_bool(vulkan_allow_present_mode_immediate);
 DECLARE_uint32(texture_cache_memory_limit_soft);
@@ -2075,6 +2076,13 @@ namespace nd::renderer
         cvars::render_target_path_d3d12 = nd::options::Rov() ? "rov" : "";
         if (const char* path = std::getenv("ND_RENDER_PATH"))
             cvars::render_target_path_d3d12 = path;
+        // Render target path: NeverDead lights its scene in a -32..32 fixed-point
+        // target with multiplicative (destination alpha) blending. Xenia's SNorm
+        // stand-in divides by 32 and comes out too dark; 16-bit floats keep both
+        // the range and the blending right.
+        cvars::fixed16_render_target_as_float = GAME_ND;
+        if (const char* v = std::getenv("ND_FIXED16_FLOAT"))
+            cvars::fixed16_render_target_as_float = std::atoi(v) != 0;
 #endif
         // V-Sync option: no tearing (otherwise frames are shown at once, for VRR).
 #if ND_HAVE_D3D12
@@ -2239,8 +2247,7 @@ namespace nd::renderer
         if (const char* v = std::getenv("ND_RT_NO_EDRAM_WRAP"))
             xe::gpu::nd_rt_no_edram_wrap = std::atoi(v) != 0;
         if (const char* v = std::getenv("ND_NATIVE_2X_MSAA"))
-            cvars::native_2x_msaa = std::atoi(v) != 0;
-        // Not Fracture: it uses Xenia's fixed answer, as Xenia does (the setting
+            cvars::native_2x_msaa = std::atoi(v) != 0;        // Not Fracture: it uses Xenia's fixed answer, as Xenia does (the setting
         // had been copied from Fight Night, whose camera needs it).
         xe::gpu::nd_real_occlusion = GAME_FNC || GAME_DS;
         if (const char* v = std::getenv("ND_REAL_OCCLUSION"))

@@ -4438,7 +4438,7 @@ index ffc8eeffa..951ccc55d 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7d1..15b335846 100644
+index 0ec70a7d1..d67e9ce80 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -5482,7 +5482,17 @@ index 0ec70a7d1..15b335846 100644
  bool D3D12CommandProcessor::CanEndSubmissionImmediately() const {
    return !submission_open_ || !pipeline_cache_->IsCreatingPipelines();
  }
-@@ -4311,6 +5141,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
+@@ -3302,7 +4132,8 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
+             xenos::ColorRenderTargetFormat::k_16_16_16_16) {
+       if (render_target_cache_->GetPath() ==
+               RenderTargetCache::Path::kHostRenderTargets &&
+-          !render_target_cache_->IsFixed16TruncatedToMinus1To1()) {
++          !render_target_cache_->IsFixed16TruncatedToMinus1To1() &&
++          !render_target_cache_->IsFixed16AsFloat()) {
+         // Remap from -32...32 to -1...1 by dividing the output values by 32,
+         // losing blending correctness, but getting the full range.
+         color_exp_bias -= 5;
+@@ -4311,6 +5142,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
    return true;
  }
  
@@ -5658,7 +5668,7 @@ index 0ec70a7d1..15b335846 100644
  ID3D12Resource* D3D12CommandProcessor::RequestReadbackBuffer(uint32_t size) {
    if (size == 0) {
      return nullptr;
-@@ -4359,6 +5358,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
+@@ -4359,6 +5359,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
    device->CreateShaderResourceView(gamma_ramp_buffer_.Get(), &desc, handle);
  }
  
@@ -6511,10 +6521,58 @@ index 88bdcb438..224101c29 100644
    std::vector<D3D12_RESOURCE_BARRIER> barriers_;
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
-index 342d282cf..3ff2f7a30 100644
+index 342d282cf..3da443d4d 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
-@@ -1297,7 +1297,13 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+@@ -25,6 +25,7 @@
+ #include "xenia/base/cvar.h"
+ #include "xenia/base/logging.h"
+ #include "xenia/base/math.h"
++#include "xenia/base/memory.h"
+ #include "xenia/base/string.h"
+ #include "xenia/gpu/d3d12/d3d12_command_processor.h"
+ #include "xenia/gpu/d3d12/d3d12_texture_cache.h"
+@@ -43,6 +44,13 @@ DEFINE_bool(
+     "Allow stencil reference output usage on Direct3D 12 on Intel GPUs - not "
+     "working on UHD Graphics 630 as of March 2021 (driver 27.20.0100.8336).",
+     "GPU");
++DEFINE_bool(
++    fixed16_render_target_as_float, false,
++    "With host render targets, store 16_16 and 16_16_16_16 (-32...32 fixed) "
++    "render targets as 16-bit floats instead of SNorm, keeping the full range "
++    "and correct multiplicative blending; resolves convert to the guest "
++    "format.",
++    "GPU");
+ // TODO(Triang3l): Make ROV the default when it's optimized better (for
+ // instance, using static shader modifications to pass render target
+ // parameters).
+@@ -75,6 +83,25 @@ namespace xe {
+ namespace gpu {
+ namespace d3d12 {
+ 
++// Round-to-nearest float to IEEE half for 16_16[_16_16] clear values.
++static uint16_t Fixed16ClearFloatToHalf(float value) {
++  uint32_t f = xe::memory::Reinterpret<uint32_t>(value);
++  uint32_t sign = (f >> 16) & 0x8000;
++  int32_t exponent = int32_t((f >> 23) & 0xFF) - 127 + 15;
++  uint32_t mantissa = f & 0x7FFFFF;
++  if (exponent <= 0) {
++    return uint16_t(sign);
++  }
++  if (exponent >= 31) {
++    return uint16_t(sign | 0x7BFF);
++  }
++  uint32_t half = sign | (uint32_t(exponent) << 10) | (mantissa >> 13);
++  if (mantissa & 0x1000) {
++    ++half;
++  }
++  return uint16_t(half);
++}
++
+ // Generated with `xb buildshaders`.
+ namespace shaders {
+ #include "xenia/gpu/shaders/bytecode/d3d12_5_1/clear_uint2_ps.h"
+@@ -1297,7 +1324,13 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
                                       D3D12SharedMemory& shared_memory,
                                       D3D12TextureCache& texture_cache,
                                       uint32_t& written_address_out,
@@ -6529,7 +6587,25 @@ index 342d282cf..3ff2f7a30 100644
    written_address_out = 0;
    written_length_out = 0;
  
-@@ -1316,6 +1322,24 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+@@ -1311,11 +1344,42 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+           fixed_16_truncated_to_minus_1_to_1, resolve_info)) {
+     return false;
+   }
++  // 16_16[_16_16] host render targets hold 16-bit floats: decode the dumped
++  // EDRAM data as floats, so the copy converts it to the guest format.
++  if (IsFixed16AsFloat() && !resolve_info.IsCopyingDepth()) {
++    auto edram_format =
++        xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format);
++    if (edram_format == xenos::ColorRenderTargetFormat::k_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_FLOAT);
++    } else if (edram_format == xenos::ColorRenderTargetFormat::k_16_16_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT);
++    }
++  }
+ 
+   // Nothing to copy/clear.
    if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
      return true;
    }
@@ -6554,7 +6630,7 @@ index 342d282cf..3ff2f7a30 100644
  
    DeferredCommandList& command_list =
        command_processor_.GetDeferredCommandList();
-@@ -1412,6 +1436,12 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+@@ -1412,6 +1476,12 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
                                            resolve_info.copy_dest_extent_length);
          written_address_out = resolve_info.copy_dest_extent_start;
          written_length_out = resolve_info.copy_dest_extent_length;
@@ -6567,7 +6643,21 @@ index 342d282cf..3ff2f7a30 100644
          copied = true;
        } else {
          XELOGE(
-@@ -4400,6 +4430,52 @@ void D3D12RenderTargetCache::PerformTransfersAndResolveClears(
+@@ -1720,9 +1790,11 @@ DXGI_FORMAT D3D12RenderTargetCache::GetColorDrawDXGIFormat(
+     xenos::ColorRenderTargetFormat format) const {
+   switch (format) {
+     case xenos::ColorRenderTargetFormat::k_16_16:
+-      return DXGI_FORMAT_R16G16_SNORM;
++      return IsFixed16AsFloat() ? DXGI_FORMAT_R16G16_FLOAT
++                                : DXGI_FORMAT_R16G16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16:
+-      return DXGI_FORMAT_R16G16B16A16_SNORM;
++      return IsFixed16AsFloat() ? DXGI_FORMAT_R16G16B16A16_FLOAT
++                                : DXGI_FORMAT_R16G16B16A16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_FLOAT:
+       return DXGI_FORMAT_R16G16_FLOAT;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT:
+@@ -4400,6 +4472,52 @@ void D3D12RenderTargetCache::PerformTransfersAndResolveClears(
      const std::vector<Transfer>* render_target_transfers,
      const uint64_t* render_target_resolve_clear_values,
      const Transfer::Rectangle* resolve_clear_rectangle) {
@@ -6620,7 +6710,29 @@ index 342d282cf..3ff2f7a30 100644
    assert_true(GetPath() == Path::kHostRenderTargets);
  
    const ui::d3d12::D3D12Provider& provider =
-@@ -6332,6 +6408,10 @@ void D3D12RenderTargetCache::DumpRenderTargets(uint32_t dump_base,
+@@ -5285,6 +5403,21 @@ void D3D12RenderTargetCache::PerformTransfersAndResolveClears(
+             D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+             depth_host_clear_value, UINT(clear_value) & 0xFF, 1, &clear_rect);
+       } else {
++        if (IsFixed16AsFloat() &&
++            (dest_rt_key.GetColorFormat() ==
++                 xenos::ColorRenderTargetFormat::k_16_16 ||
++             dest_rt_key.GetColorFormat() ==
++                 xenos::ColorRenderTargetFormat::k_16_16_16_16)) {
++          // Guest -32...32 fixed-point clear value to host 16-bit floats.
++          uint64_t converted = 0;
++          for (uint32_t j = 0; j < 4; ++j) {
++            int32_t fixed = int16_t(uint16_t(clear_value >> (j * 16)));
++            float value = float(std::max(fixed, int32_t(-32767))) *
++                          (32.0f / 32767.0f);
++            converted |= uint64_t(Fixed16ClearFloatToHalf(value)) << (j * 16);
++          }
++          clear_value = converted;
++        }
+         float color_clear_value[4] = {};
+         bool clear_via_drawing = false;
+         switch (dest_rt_key.GetColorFormat()) {
+@@ -6332,6 +6465,10 @@ void D3D12RenderTargetCache::DumpRenderTargets(uint32_t dump_base,
                                                 uint32_t dump_rows,
                                                 uint32_t dump_pitch) {
    assert_true(GetPath() == Path::kHostRenderTargets);
@@ -6632,10 +6744,28 @@ index 342d282cf..3ff2f7a30 100644
    GetResolveCopyRectanglesToDump(dump_base, dump_row_length_used, dump_rows,
                                   dump_pitch, dump_rectangles_);
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
-index c0bb7420a..d5680d710 100644
+index c0bb7420a..045c1de6a 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
-@@ -86,7 +86,9 @@ class D3D12RenderTargetCache final : public RenderTargetCache {
+@@ -21,6 +21,8 @@
+ #include <utility>
+ #include <vector>
+ 
++#include "xenia/base/cvar.h"
++
+ #include "xenia/base/assert.h"
+ #include "xenia/gpu/d3d12/d3d12_shared_memory.h"
+ #include "xenia/gpu/d3d12/d3d12_texture_cache.h"
+@@ -34,6 +36,8 @@
+ #include "xenia/ui/d3d12/d3d12_upload_buffer_pool.h"
+ #include "xenia/ui/d3d12/d3d12_util.h"
+ 
++DECLARE_bool(fixed16_render_target_as_float);
++
+ namespace xe {
+ namespace gpu {
+ namespace d3d12 {
+@@ -86,7 +90,9 @@ class D3D12RenderTargetCache final : public RenderTargetCache {
    // frame for calling.
    bool Resolve(const Memory& memory, D3D12SharedMemory& shared_memory,
                 D3D12TextureCache& texture_cache, uint32_t& written_address_out,
@@ -6646,6 +6776,21 @@ index c0bb7420a..d5680d710 100644
  
    // Returns true if any downloads were submitted to the command processor.
    bool InitializeTraceSubmitDownloads();
+@@ -104,7 +110,13 @@ class D3D12RenderTargetCache final : public RenderTargetCache {
+   // configuration.
+   bool IsFixed16TruncatedToMinus1To1() const {
+     return GetPath() == Path::kHostRenderTargets &&
+-           !cvars::snorm16_render_target_full_range;
++           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
++  }
++
++  // 16_16[_16_16] stored as R16G16[B16A16]_FLOAT: no range remapping needed.
++  bool IsFixed16AsFloat() const {
++    return GetPath() == Path::kHostRenderTargets &&
++           cvars::fixed16_render_target_as_float;
+   }
+ 
+   bool depth_float24_round() const { return depth_float24_round_; }
 diff --git a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc b/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
 index 901d45925..0286e33ed 100644
 --- a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
