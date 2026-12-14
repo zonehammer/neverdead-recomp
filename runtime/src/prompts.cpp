@@ -343,6 +343,109 @@ PPC_FUNC(sub_82B9AC80)
 // the Xbox sheet with the bound keys drawn in (prompt_art_ps.h), written to
 // game\hdd\cache\prompts. The controls screen stays the Xbox one for the
 // keyboard. The game loads them once, at startup.
+#if GAME_ND
+namespace nd::prompts { int WantedArtIndex(); }
+
+// ---- NeverDead: the button font ----
+// Every button icon is a 40x40 cell of one 256x256 texture, Fonts\buttons.asrBE
+// (an Asura resource: an A8R8G8B8 DDS, stored B G R A, then a table of named
+// cells: u0 v0 u1 v1, 256, 256, "\buttons\xbox360_a.tga"). The PS3 disc has the
+// same file with PlayStation art (DXT5 at +0x48, cells "\buttons\ps3_x.tga").
+// The Xbox disc has no PlayStation art, and it isn't redistributed: with the
+// PS3 file placed beside it as ps3_buttons.asrBE, PlayStation art is wanted
+// (button_prompts / a PlayStation controller at startup), each Xbox cell gets
+// the matching PlayStation cell, in a copy in game\hdd\cache\prompts.
+namespace
+{
+    bool ReadAll(const std::filesystem::path& p, std::vector<uint8_t>& d)
+    {
+        std::ifstream f(p, std::ios::binary);
+        if (!f)
+            return false;
+        d.assign(std::istreambuf_iterator<char>(f), {});
+        return true;
+    }
+
+    // Cell origin (pixels) of "\buttons\<name>.tga" in an Asura button file.
+    bool FindCell(const std::vector<uint8_t>& d, const std::string& name, int& x, int& y)
+    {
+        std::string key = "\\buttons\\" + name + ".tga";
+        key.push_back('\0');
+        auto it = std::search(d.begin(), d.end(), key.begin(), key.end());
+        if (it == d.end() || it - d.begin() < 24)
+            return false;
+        size_t o = size_t(it - d.begin()) - 24;
+        auto f = [&](size_t a) {
+            uint32_t v = uint32_t(d[a]) << 24 | uint32_t(d[a + 1]) << 16 | uint32_t(d[a + 2]) << 8 | d[a + 3];
+            float r;
+            std::memcpy(&r, &v, 4);
+            return r;
+        };
+        x = int(f(o) * 256.0f + 0.01f);
+        y = int(f(o + 4) * 256.0f + 0.01f);
+        return true;
+    }
+
+    std::filesystem::path NdButtons(const std::filesystem::path& host, const std::filesystem::path& hddDir)
+    {
+        namespace fs = std::filesystem;
+        if (nd::prompts::WantedArtIndex() != 1)
+            return host;
+        fs::path ps3 = host.parent_path() / "ps3_buttons.asrBE";
+        std::vector<uint8_t> xb, ps;
+        if (!ReadAll(host, xb) || !ReadAll(ps3, ps))
+            return host;
+        static const char kDds[] = "DDS ";
+        auto dds = std::search(xb.begin(), xb.end(), kDds, kDds + 4);
+        size_t px = size_t(dds - xb.begin()) + 128;
+        if (dds == xb.end() || px + 256 * 256 * 4 > xb.size() || ps.size() < 0x48 + 65536 ||
+            std::memcmp(ps.data(), "Asura", 5) != 0)
+        {
+            nd::Log("Prompts: buttons.asrBE / ps3_buttons.asrBE not as expected, Xbox art kept");
+            return host;
+        }
+        std::vector<nd::prompt_art::Rgba> art(256 * 256);
+        nd::prompt_art::DecodeDxt5(ps.data() + 0x48, 256, 256, art.data());
+        static const char* kMap[][2] = {
+            { "xbox360_a", "ps3_x" }, { "xbox360_b", "ps3_circle" }, { "xbox360_x", "ps3_square" },
+            { "xbox360_y", "ps3_triangle" }, { "xbox_360_start", "ps3_start" }, { "xbox_360_back", "ps3_select" },
+            { "xbox360_lb", "ps3_l1" }, { "xbox360_rb", "ps3_r1" }, { "xbox360_lt", "ps3_l2" }, { "xbox360_rt", "ps3_r2" },
+            { "xbox360_ls", "ps3_l3" }, { "xbox360_rs", "ps3_r3" }, { "xbox360_analogue_left", "ps3_analoge_left" },
+            { "xbox360_analogue_right", "ps3_analoge_right" }, { "xbox360_na", "ps3_na" },
+            { "xbox_dpad_up", "ps3_dpad_up" }, { "xbox_dpad_down", "ps3_dpad_down" },
+            { "xbox360_dpad_left", "ps3_dpad_left" }, { "xbox360_dpad_right", "ps3_dpad_right" },
+        };
+        int done = 0;
+        for (auto& m : kMap)
+        {
+            int dx, dy, sx, sy;
+            if (!FindCell(xb, m[0], dx, dy) || !FindCell(ps, m[1], sx, sy))
+                continue;
+            for (int y = 0; y < 40; y++)
+                for (int x = 0; x < 40; x++)
+                {
+                    if (dx + x >= 256 || dy + y >= 256 || sx + x >= 256 || sy + y >= 256)
+                        continue;
+                    const auto& c = art[size_t(sy + y) * 256 + sx + x];
+                    uint8_t* o = &xb[px + (size_t(dy + y) * 256 + dx + x) * 4];
+                    o[0] = c.b, o[1] = c.g, o[2] = c.r, o[3] = c.a;
+                }
+            done++;
+        }
+        fs::path out = hddDir / "cache" / "prompts" / "buttons_ps.asrBE";
+        std::error_code ec;
+        fs::create_directories(out.parent_path(), ec);
+        std::ofstream f(out, std::ios::binary);
+        f.write(reinterpret_cast<const char*>(xb.data()), std::streamsize(xb.size()));
+        if (!f)
+            return host;
+        nd::Log("Prompts: buttons.asrBE -> PlayStation art (%d of %d icons, from ps3_buttons.asrBE)", done,
+                int(sizeof(kMap) / sizeof(kMap[0])));
+        return out;
+    }
+}
+#endif
+
 namespace nd::prompts
 {
     namespace
@@ -366,6 +469,10 @@ namespace nd::prompts
         std::string name = host.filename().string(), lower = name;
         for (auto& c : lower)
             c = char(std::tolower(static_cast<unsigned char>(c)));
+#if GAME_ND
+        if (lower == "buttons.asrbe")
+            return NdButtons(host, hddDir);
+#endif
         bool controller = lower == "ui_hud_controller_xb.dds", sticks = lower == "ui_hud_sticks_xb.dds";
         bool screen = lower == "ui_shl_cntrl_xb.dds", text = lower == "ui_hud_rendertext.dds";
         if (!controller && !sticks && !screen && !text)

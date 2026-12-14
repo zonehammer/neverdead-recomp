@@ -432,7 +432,7 @@ namespace
         if (guest.find("NSI_UI_") != std::string::npos)
             Log("UI: \"%s\" opened%s", guest.c_str(), CurrentGuestStack().c_str());
 #endif
-#if GAME_CONAN
+#if GAME_CONAN || GAME_ND
         // Button prompt sheets: PlayStation or keyboard / mouse art (prompts.cpp).
         if (!r.device->writable && disposition == OPEN)
             r.host = prompts::SubstituteTexture(r.host, s_hddDir);
