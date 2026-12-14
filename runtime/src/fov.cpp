@@ -127,3 +127,40 @@ PPC_FUNC(sub_82C52DF0)
     __imp__sub_82C52DF0(ctx, base);
 }
 #endif
+
+#if GAME_ND
+// NeverDead: sub_826E6D70 builds a perspective projection from a vertical FOV
+// (f1, radians), aspect (f2), near (f3) and far (f4) into r3 (Ctrl+F7,
+// projscan.txt: the 16:9 game camera, vertical 48 / horizontal 76.7 degrees, is
+// written by it). camera_fov is the horizontal FOV at 16:9; the game's own is 77.
+// The vertical FOV is scaled by tan ratio so the game's own changes (aiming) stay
+// relative. Only 16:9-ish projections (aspect 1.2-2.6) are touched, not square
+// shadow / cube-map ones. Widescreen (Hor+): a window wider than 16:9 widens the
+// aspect so the sides open up.
+#include "log.h"
+#include <atomic>
+extern "C" void __imp__sub_826E6D70(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_826E6D70)
+{
+    double aspect = ctx.f2.f64;
+    if (aspect > 1.2 && aspect < 2.6 && ctx.f1.f64 > 0 && ctx.f1.f64 < 3.0)
+    {
+        nd::renderer::NoteGameplayView();
+        int fov = nd::options::CameraFov();
+        double wide = nd::renderer::DisplayAspect() / (16.0 / 9.0);
+        static std::atomic<int> s_logged{ 0 };
+        if (s_logged.fetch_add(1) < 20)
+            nd::Log("FOV: projection vfov %.2f aspect %.4f near %.3f far %.1f -> camera_fov %d, %.2fx wider, lr 0x%08X",
+                    ctx.f1.f64 * 180 / 3.14159265358979, aspect, ctx.f3.f64, ctx.f4.f64, fov, wide, uint32_t(ctx.lr));
+        if (fov != 77 || wide > 1.001)
+        {
+            constexpr double kDegToHalfRad = 3.14159265358979 / 360.0;
+            double scale = std::tan(fov * kDegToHalfRad) / std::tan(76.72 * kDegToHalfRad);
+            ctx.f1.f64 = 2 * std::atan(std::tan(ctx.f1.f64 / 2) * scale);
+            if (wide > 1.001)
+                ctx.f2.f64 = aspect * wide;
+        }
+    }
+    __imp__sub_826E6D70(ctx, base);
+}
+#endif
