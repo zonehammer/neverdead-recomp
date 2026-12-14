@@ -16,6 +16,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <vector>
 
 #if GAME_SH
 namespace nd::game { void ApplyFrameRate(); }
@@ -145,9 +146,10 @@ namespace nd::options
         }
     }
 
-    void Save()
+    // Writes every option, as neverdead.ini has them, to f.
+    void WriteTo(FILE* f)
     {
-        if (FILE* f = std::fopen(kFile, "w"))
+        if (f)
         {
             std::fprintf(f, "# NeverDead Recomp options (F1 in game opens the settings overlay)\n");
             std::fprintf(f, "# fps: 30 (the game's own) up to 360, or 0 = match the monitor's refresh rate - F6 cycles in game\n");
@@ -319,12 +321,92 @@ namespace nd::options
             std::fprintf(f, "# screen_filter: 0 off, 1 Grindhouse (grain), 2 Immortal (drained, blood red kept), 3 Demon Hunter (comic), 4 Archive Reel (old film), 5 Arcade (CRT), 6 Night Vision, 7 Blood Rage, 8 Noir, 9 Vivid; strength 0-100\n");
             std::fprintf(f, "screen_filter = %d\nscreen_filter_strength = %d\n", s_screenFilter.load(), s_screenFilterStrength.load());
             std::fprintf(f, "show_fps = %d\n", s_showFps.load());
+        }
+    }
+
+    void Save()
+    {
+        if (FILE* f = std::fopen(kFile, "w"))
+        {
+            WriteTo(f);
             std::fclose(f);
         }
     }
 
+    namespace
+    {
+        std::string s_defaults;   // the options as written before neverdead.ini is read
+
+        std::string WrittenText()
+        {
+            std::string text;
+            if (FILE* t = std::tmpfile())
+            {
+                WriteTo(t);
+                std::rewind(t);
+                char buf[1024];
+                size_t n;
+                while ((n = std::fread(buf, 1, sizeof(buf), t)) > 0)
+                    text.append(buf, n);
+                std::fclose(t);
+            }
+            return text;
+        }
+
+        std::vector<std::string> Lines(const std::string& text)
+        {
+            std::vector<std::string> out;
+            size_t at = 0;
+            while (at < text.size())
+            {
+                size_t nl = text.find('\n', at);
+                if (nl == std::string::npos)
+                    nl = text.size();
+                out.push_back(text.substr(at, nl - at));
+                at = nl + 1;
+            }
+            return out;
+        }
+    }
+
+    // F1 "Reset to defaults": every option back to its default, except key
+    // bindings, the window / display and the graphics card's resolution,
+    // anti-aliasing and filter (chosen for it at the first start).
+    void ResetDefaults()
+    {
+        if (s_defaults.empty())
+            return;
+        std::vector<std::string> def = Lines(s_defaults), cur = Lines(WrittenText());
+        if (def.size() != cur.size())
+        {
+            Log("Options: reset to defaults skipped (%zu / %zu lines)", def.size(), cur.size());
+            return;
+        }
+        static const char* kKeep[] = { "key_", "monitor", "music_folder", "fullscreen", "remember_window", "window_",
+                                       "resolution_scale", "antialiasing", "filter " , "filter=" };
+        std::string text;
+        for (size_t i = 0; i < def.size(); i++)
+        {
+            bool keep = false;
+            for (const char* k : kKeep)
+                keep |= cur[i].rfind(k, 0) == 0;
+            text += (keep ? cur[i] : def[i]) + "\n";
+        }
+        if (FILE* f = std::fopen(kFile, "w"))
+        {
+            std::fputs(text.c_str(), f);
+            std::fclose(f);
+        }
+        Load();
+        ApplyFps();
+        Save();
+        Log("Options: reset to defaults");
+    }
+
     void Load()
     {
+        if (s_defaults.empty())
+            s_defaults = WrittenText();
         FILE* f = std::fopen(kFile, "r");
         if (!f)
         {

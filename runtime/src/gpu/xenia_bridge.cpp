@@ -1657,6 +1657,24 @@ namespace
             ImGui::Spacing();
             ImGui::AlignTextToFramePadding();
             ImGui::TextDisabled("Saved automatically  \xC2\xB7  F1 closes");
+            ImGui::SameLine();
+            if (ImGui::SmallButton("Reset to defaults"))
+                ImGui::OpenPopup("Reset all options?");
+            if (ImGui::BeginPopupModal("Reset all options?", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+            {
+                ImGui::TextUnformatted("Every option goes back to its default.");
+                ImGui::TextDisabled("Kept: key bindings, window and display, resolution, anti-aliasing and filter.");
+                ImGui::Spacing();
+                if (ImGui::Button("Reset"))
+                {
+                    nd::options::ResetDefaults();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel"))
+                    ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
             float quitWidth = ImGui::CalcTextSize("Quit to desktop").x + ImGui::GetStyle().FramePadding.x * 2;
             ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - quitWidth);
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.50f, 0.03f, 0.03f, 1.0f));
