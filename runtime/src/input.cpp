@@ -1,6 +1,7 @@
 #include "game.h"
 #include "input.h"
 #include "log.h"
+#include "memory.h"
 #include "gpu/renderer.h"
 #include "profiler.h"
 #include "options.h"
@@ -645,6 +646,14 @@ namespace nd
                 RequestMemoryDump();
             }
             f3 = f3Now;
+            // F4: drop every GPU copy of guest memory (diagnosing glitches: if the
+            // picture recovers, the GPU side held stale data; if not, guest memory
+            // itself is wrong).
+            static bool f4 = false;
+            bool f4Now = (GetAsyncKeyState(VK_F4) & 0x8000) != 0;
+            if (f4Now && !f4)
+                InvalidateAllPhysical();
+            f4 = f4Now;
             // F6: 30 / 60 / 120 / 144 / 165 / 240 FPS / the monitor rate.
             static bool f6 = false;
             bool f6Now = (GetAsyncKeyState(VK_F6) & 0x8000) != 0;

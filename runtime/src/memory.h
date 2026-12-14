@@ -142,6 +142,7 @@ namespace nd
     void StopWatchTrace(const char* path);
     void TraceEvent(char type, uint32_t a, uint32_t b = 0);
     void SetAdaptiveWatch(bool enabled);
+    void InvalidateAllPhysical();   // F4 diagnostics: re-read all GPU data from guest memory
     void HotWatchStats(uint32_t& hotPages, uint64_t& checks, uint64_t& invalidations, uint64_t& cooled);
 
     // Write trap on one guest page outside physical memory (the GPU register page

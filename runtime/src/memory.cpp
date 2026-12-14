@@ -767,6 +767,20 @@ namespace nd
 
     void SetAdaptiveWatch(bool enabled) { s_adaptive = enabled; }
 
+    // Diagnostics (F4): every GPU-side copy of guest memory is dropped and read
+    // again from guest memory on its next use (textures, vertex and index data).
+    void InvalidateAllPhysical()
+    {
+        PhysicalWriteCallback cb;
+        {
+            std::lock_guard lock(s_watchLock);
+            cb = s_watchCallback;
+        }
+        if (cb)
+            cb(0, kPhysPages * kHostPage);
+        Log("Memory: all GPU copies of guest memory dropped (F4)");
+    }
+
     void HotWatchStats(uint32_t& hotPages, uint64_t& checks, uint64_t& invalidations, uint64_t& cooled)
     {
         hotPages = s_hotPages.load();
