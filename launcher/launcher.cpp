@@ -113,12 +113,12 @@ namespace
     {
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kSharpnessValue, kAntialiasing,
-        kMouseAim, kSensitivity, kSensitivityValue, kInvertY, kVibration,
+        kMouseAim, kSensitivity, kSensitivityValue, kInvertY,
         kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kWidescreen, kCameraSpeed, kCameraSpeedValue, kCameraSpeedV, kCameraSpeedVValue, kHandheld,
+        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld,
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
@@ -132,7 +132,7 @@ namespace
     Ini s_ini;
 
     // 0 = match the monitor; a rate from neverdead.ini that isn't listed gets its own item.
-    std::vector<int> s_fpsValues = { 30, 60, 120, 144, 165, 240, 360, 0 };
+    std::vector<int> s_fpsValues = { 30, 40, 60, 120, 144, 165, 240, 360, 0 };
 
     int S(int v) { return int(v * s_scale + 0.5); }
 
@@ -551,20 +551,14 @@ namespace
         s_ini.Set("contrast", Pos(kContrast));
         s_ini.Set("gamma", Pos(kGamma));
         s_ini.Set("saturation", Pos(kSaturation));
-        {
-            static const int kCamPresets[] = { 100, 300, 600, 1200, 2400 };
-            int sel = Selected(kCameraSpeed);
-            s_ini.Set("camera_speed", kCamPresets[sel >= 0 && sel < 5 ? sel : 0]);
-        }
-        s_ini.Set("camera_speed_vertical", Pos(kCameraSpeedV));
         s_ini.Set("screen_filter", Selected(kScreenFilter));
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
         s_ini.Set("remember_window", Checked(kRememberWindow));
         s_ini.Set("widescreen", Checked(kWidescreen));
+        s_ini.Set("rov_path", Selected(kRenderPath) == 1);
         s_ini.Set("field_of_view", Pos(kFov));
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
-        s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("shader_cache", Checked(kShaderCache));
         s_ini.Set("achievement_popups", Checked(kPopups));
         s_ini.Set("skip_intro", Checked(kSkipIntro));
@@ -1411,7 +1405,7 @@ namespace
             if (s_fpsValues[i] == fps)
                 fpsIndex = int(i);
         HWND fpsCombo = Combo(kFps, 140, 28, 186,
-                              { L"30 (original)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0);
+                              { L"30 (original)", L"40 (handheld, 120 Hz screens)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0);
         if (fpsIndex < 0)
         {
             // A custom rate from neverdead.ini: keep it as its own choice.
@@ -1462,13 +1456,11 @@ namespace
         Check(kInvertY, L"Invert Y", 230, 228, ini.Get("mouse_invert_y", 0) != 0, 100);
         Label(L"Mouse sensitivity", 22, 258);
         Slider(kSensitivity, kSensitivityValue, 136, 256, 150, 1, 200, ini.Get("mouse_sensitivity", 50), L"");
-        Check(kVibration, L"Vibration", 22, 288, ini.Get("vibration", 1) != 0, 90);
         Make(L"BUTTON", L"Key / mouse...", BS_PUSHBUTTON | WS_TABSTOP, 216, 284, 110, 26, kKeyboard);
         Label(L"Field of view", 22, 318);
         Slider(kFov, kFovValue, 136, 316, 150, 50, 170, clampIni("field_of_view", 77, 50, 170), L"\u00B0");
-        // Ultrawide: Splatterhouse sizes its picture from the video mode, so wider
-        // screens get a wider view (the game is told the screen's shape at startup).
-        Check(kWidescreen, L"Ultrawide", 116, 288, ini.Get("widescreen", 0) != 0, 94);
+        // Ultrawide: the game window opens at the screen's shape (21:9, 32:9) at startup.
+        Check(kWidescreen, L"Ultrawide", 22, 288, ini.Get("widescreen", 0) != 0, 94);
         Label(L"Button prompts", 22, 348);
         Combo(kPrompts, 136, 346, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
               clampIni("button_prompts", 0, 0, 3));
@@ -1482,19 +1474,9 @@ namespace
         Check(kSaveBackups, L"Back up saves at start", 517, 288, ini.Get("save_backups", 1) != 0, 155);
         Make(L"BUTTON", L"Saves ▾", BS_PUSHBUTTON | WS_TABSTOP, 362, 312, 145, 26, kSaves);
         Make(L"BUTTON", L"Clean up ▾", BS_PUSHBUTTON | WS_TABSTOP, 517, 312, 150, 26, kClearShaders);
-        // Experimental: right stick camera turn speed per axis, percent of the game's own (100% = off).
-        Label(L"Cam left/right (exp.)", 362, 346);
-        {
-            // Presets (percent of the game's own): Off = as the game has it.
-            int cam = clampIni("camera_speed", 100, 50, 2400), pick = 0;
-            static const int kCamPresets[] = { 100, 300, 600, 1200, 2400 };
-            for (int i = 0; i < 5; i++)
-                if (cam >= kCamPresets[i])
-                    pick = i;
-            Combo(kCameraSpeed, 476, 342, 190, { L"Off (normal)", L"Lowest (300%)", L"Low (600%)", L"Medium (1200%)", L"High (2400%)" }, pick);
-        }
-        Label(L"Cam up/down (exp.)", 362, 374);
-        Slider(kCameraSpeedV, kCameraSpeedVValue, 476, 372, 150, 25, 200, clampIni("camera_speed_vertical", 100, 25, 200), L"%");
+        // Render path: render targets (default, faster) or ROV (console-exact video memory).
+        Label(L"Render path", 362, 346);
+        Combo(kRenderPath, 476, 342, 190, { L"Render targets (faster)", L"ROV" }, ini.Get("rov_path", 0) != 0 ? 1 : 0);
 
         // Picture (applied with the game's gamma ramp; 0 / 100% = as the game has it)
         Group(L"Picture", 10, 416, 670, 88);
@@ -1508,8 +1490,10 @@ namespace
         Slider(kSaturation, kSaturationValue, 420, 456, 200, 0, 200, clampIni("saturation", 100, 0, 200), L"%");
         // Screen filter: a look laid over the final picture (off by default).
         Label(L"Filter", 22, 482, 72);
-        Combo(kScreenFilter, 96, 480, 236, { L"Off", L"Gritty grain", L"Horror (drained, blood red kept)", L"Comic (high contrast)",
-                                            L"Old film (sepia)", L"CRT" }, clampIni("screen_filter", 0, 0, 5));
+        Combo(kScreenFilter, 96, 480, 236, { L"Off", L"Grindhouse (film grain)", L"Immortal (drained, blood red kept)",
+                                            L"Demon Hunter (comic ink)", L"Archive Reel (old film)", L"Arcade (CRT)",
+                                            L"Night Vision", L"Blood Rage (red pulse)", L"Noir (black and white)",
+                                            L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9));
         Label(L"Strength", 362, 482, 56);
         Slider(kFilterStrength, kFilterStrengthValue, 420, 480, 200, 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%");
 
@@ -1534,8 +1518,7 @@ namespace
             if (HWND(lp) == Item(kSharpness)) UpdateValueLabel(kSharpness, kSharpnessValue, L"%");
             else if (HWND(lp) == Item(kSensitivity)) UpdateValueLabel(kSensitivity, kSensitivityValue, L"");
             else if (HWND(lp) == Item(kFov)) UpdateValueLabel(kFov, kFovValue, L"\u00B0");
-            else if (HWND(lp) == Item(kCameraSpeedV)) UpdateValueLabel(kCameraSpeedV, kCameraSpeedVValue, L"%");
-            else if (HWND(lp) == Item(kBrightness)) UpdateValueLabel(kBrightness, kBrightnessValue, L"");
+                else if (HWND(lp) == Item(kBrightness)) UpdateValueLabel(kBrightness, kBrightnessValue, L"");
             else if (HWND(lp) == Item(kContrast)) UpdateValueLabel(kContrast, kContrastValue, L"%");
             else if (HWND(lp) == Item(kGamma)) UpdateValueLabel(kGamma, kGammaValue, L"%");
             else if (HWND(lp) == Item(kSaturation)) UpdateValueLabel(kSaturation, kSaturationValue, L"%");
@@ -1547,7 +1530,7 @@ namespace
             case kPlay: Play(); return 0;
             case kHandheld:
                 // Handheld PCs (Ryzen Z1 Extreme class): 720p + FSR, FXAA, 60 FPS,
-                // render target path, motion blur / depth of field off, shaders first.
+                // render target path, shaders built first.
                 SendMessageW(Item(kResolution), CB_SETCURSEL, 0, 0);
                 SendMessageW(Item(kFilter), CB_SETCURSEL, 2, 0);
                 SendMessageW(Item(kAntialiasing), CB_SETCURSEL, 1, 0);
@@ -1557,13 +1540,11 @@ namespace
                 SendMessageW(Item(kAsyncShaders), BM_SETCHECK, BST_CHECKED, 0);
                 SendMessageW(Item(kShaderPreload), BM_SETCHECK, BST_CHECKED, 0);
                 SendMessageW(Item(kShaderCache), BM_SETCHECK, BST_CHECKED, 0);
-                s_ini.Set("motion_blur", 0);
-                s_ini.Set("depth_of_field", 0);
-                s_ini.Set("rov_path", 0);
+                SendMessageW(Item(kRenderPath), CB_SETCURSEL, 0, 0);
                 s_ini.Set("gpu_wait", 1);
                 SaveSettings();
                 MessageBoxW(s_window, L"Handheld settings applied: 720p upscaled with AMD FSR, FXAA, 60 FPS, "
-                            L"motion blur and depth of field off, shaders built before play.",
+                            L"render target path, shaders built before play.",
                             L"Handheld preset", MB_OK | MB_ICONINFORMATION);
                 return 0;
             case kSaves:

@@ -14,38 +14,38 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-Playable: the game is recompiled, boots, and runs from the title screen into gameplay with
-picture, audio, input and saves.
+**1.0.0 released.** Playable from the title screen through gameplay with picture, audio,
+input and saves. Settings are in the launcher (before play) and the F1 menu (in game).
 
 What's done:
 
 - [x] Disc extraction and recompilation of `default.xex` (160 jump tables, 188 function bounds)
 - [x] Boot, picture, audio, input and saves
-- [x] FPS unlock: the game's own frame limiter follows the `fps` option (30 up to 360);
+- [x] FPS unlock: the game's own frame limiter follows the `fps` option (30, 40, 60 up to 360);
       videos always play at 30 FPS
 - [x] Field of view slider (50-170 degrees) in the F1 menu and the launcher
-- [x] Button prompts: Xbox, PlayStation (drawn from the PS3 button font) or keyboard / mouse
-- [x] Screen filters (Grindhouse, Immortal, Demon Hunter, Archive Reel, Night Vision,
-      Blood Rage, Noir, Vivid)
+- [x] Button prompts: Automatic, Xbox, PlayStation or keyboard / mouse (drawn in, no PS3 disc needed)
+- [x] Screen filters with a strength slider, the same in the launcher and the F1 menu:
+      Grindhouse, Immortal, Demon Hunter, Archive Reel, Arcade, Night Vision, Blood Rage,
+      Noir and Vivid
 - [x] Fixed thin dark vertical lines at 2x / 3x resolution scale
 - [x] Correct lighting without ROV. NeverDead lights its scene in a -32..32 fixed-point HDR
       render target with destination-alpha blending. Xenia's render target path stored it as
       SNorm divided by 32, which made the scene far too dark. It's now stored as 16-bit
       floats (Direct3D 12 and Vulkan), so the faster render target path is the default
-      again. ROV stays available in the F1 menu (`rov_path = 1`). About 3.4 ms of GPU time
+      again. ROV stays available as **Render path** in the launcher and the F1 menu (`rov_path = 1`). About 3.4 ms of GPU time
       per frame instead of about 6.5 ms on ROV at 2x scale.
 - [x] Handheld preset (launcher and F1 menu) for handheld PCs such as the ROG Ally or
-      Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 60 FPS, motion blur and depth
-      of field off, shaders built before play
+      Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 60 FPS, render target
+      path, shaders built before play. A 40 FPS choice suits 120 Hz handheld screens
 - [x] F1 settings overlay with Reset to defaults; launcher with saves, backups and key binding
 
 Next:
 
+- [x] First release (1.0.0)
 - [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
-      (40 FPS option for 120 Hz screens, texture cache size on shared memory)
-- [ ] Confirm game speed at 120 FPS through a full level
-- [ ] Keyboard prompts and F1 menu polish
-- [ ] Setup installer and first release
+      (texture cache size on shared memory)
+- [ ] Confirm game speed at 40 and 120 FPS through a full level
 
 ## Running on Linux / Steam Deck / Bazzite
 

@@ -182,8 +182,8 @@ namespace nd::options
     void SetRememberWindow(bool v);
     bool SavedWindow(int& x, int& y, int& w, int& h);   // false = none saved
     void SetSavedWindow(int x, int y, int w, int h);
-    // Screen filter over the final picture: 0 off, 1 gritty grain, 2 horror,
-    // 3 comic, 4 old film, 5 CRT; strength 0...100 %.
+    // Screen filter over the final picture: 0 off, 1 Grindhouse, 2 Immortal, 3 Demon Hunter,
+    // 4 Archive Reel, 5 Arcade, 6 Night Vision, 7 Blood Rage, 8 Noir, 9 Vivid; strength 0...100 %.
     int ScreenFilter();
     int ScreenFilterStrength();
     void SetScreenFilter(int filter, int strength);

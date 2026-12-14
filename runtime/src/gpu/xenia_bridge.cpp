@@ -898,58 +898,60 @@ namespace
             applied = scale;
             ImGuiStyle& st = ImGui::GetStyle();
             st = ImGuiStyle();
-            st.WindowRounding = 10;
-            st.ChildRounding = 8;
-            st.FrameRounding = 6;
-            st.PopupRounding = 8;
-            st.GrabRounding = 6;
-            st.TabRounding = 6;
-            st.ScrollbarRounding = 8;
-            st.WindowBorderSize = 0;
+            // Immortal Edition (launcher banner art): ink black, gold and purple; sharp corners.
+            st.WindowRounding = 3;
+            st.ChildRounding = 2;
+            st.FrameRounding = 0;
+            st.PopupRounding = 2;
+            st.GrabRounding = 0;
+            st.TabRounding = 0;
+            st.ScrollbarRounding = 0;
+            st.WindowBorderSize = 1;
+            st.PopupBorderSize = 1;
             st.FrameBorderSize = 0;
-            st.WindowPadding = ImVec2(14, 12);
+            st.WindowPadding = ImVec2(16, 12);
             st.FramePadding = ImVec2(8, 4);
             st.ItemSpacing = ImVec2(10, 6);
             st.ItemInnerSpacing = ImVec2(6, 4);
+            st.GrabMinSize = 10;
             st.WindowTitleAlign = ImVec2(0.0f, 0.5f);
             ImVec4* c = st.Colors;
-            // The launcher's palette (launcher/theme.h): cracked black stone and blood.
             auto rgb = [](int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); };
-            const ImVec4 bg = rgb(13, 11, 11, 0.96f), panel = rgb(36, 27, 27), panelHi = rgb(60, 34, 34),
-                         accent = rgb(170, 14, 14), accentHi = rgb(232, 46, 38), text = rgb(236, 228, 224),
-                         dim = rgb(150, 134, 132);
+            const ImVec4 bg = rgb(14, 11, 18, 0.97f), panel = rgb(35, 27, 46), panelHi = rgb(62, 34, 96),
+                         gold = rgb(242, 183, 5), goldHi = rgb(255, 212, 64), purple = rgb(94, 43, 151),
+                         text = rgb(238, 232, 242), dim = rgb(139, 127, 150);
             c[ImGuiCol_Text] = text;
             c[ImGuiCol_TextDisabled] = dim;
             c[ImGuiCol_WindowBg] = bg;
             c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_PopupBg] = rgb(22, 16, 16, 0.98f);
-            c[ImGuiCol_Border] = rgb(90, 28, 28, 0.9f);
+            c[ImGuiCol_PopupBg] = rgb(20, 15, 26, 0.98f);
+            c[ImGuiCol_Border] = rgb(58, 35, 80);
             c[ImGuiCol_FrameBg] = panel;
             c[ImGuiCol_FrameBgHovered] = panelHi;
             c[ImGuiCol_FrameBgActive] = panelHi;
             c[ImGuiCol_TitleBg] = bg;
             c[ImGuiCol_TitleBgActive] = bg;
             c[ImGuiCol_TitleBgCollapsed] = bg;
-            c[ImGuiCol_CheckMark] = accentHi;
-            c[ImGuiCol_SliderGrab] = accent;
-            c[ImGuiCol_SliderGrabActive] = accentHi;
+            c[ImGuiCol_CheckMark] = gold;
+            c[ImGuiCol_SliderGrab] = gold;
+            c[ImGuiCol_SliderGrabActive] = goldHi;
             c[ImGuiCol_Button] = panel;
             c[ImGuiCol_ButtonHovered] = panelHi;
-            c[ImGuiCol_ButtonActive] = accent;
-            c[ImGuiCol_Header] = panel;
-            c[ImGuiCol_HeaderHovered] = panelHi;
-            c[ImGuiCol_HeaderActive] = accent;
-            c[ImGuiCol_Separator] = rgb(78, 34, 34);
-            c[ImGuiCol_Tab] = ImVec4(0, 0, 0, 0);
+            c[ImGuiCol_ButtonActive] = purple;
+            c[ImGuiCol_Header] = panelHi;
+            c[ImGuiCol_HeaderHovered] = purple;
+            c[ImGuiCol_HeaderActive] = purple;
+            c[ImGuiCol_Separator] = rgb(46, 33, 64);
+            c[ImGuiCol_Tab] = panel;
             c[ImGuiCol_TabHovered] = panelHi;
-            c[ImGuiCol_TabActive] = accent;
-            c[ImGuiCol_TabUnfocused] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_TabUnfocusedActive] = accent;
-            c[ImGuiCol_PlotHistogram] = accent;
+            c[ImGuiCol_TabActive] = purple;
+            c[ImGuiCol_TabUnfocused] = panel;
+            c[ImGuiCol_TabUnfocusedActive] = purple;
+            c[ImGuiCol_PlotHistogram] = gold;
             c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
             c[ImGuiCol_ScrollbarGrab] = panel;
             c[ImGuiCol_ScrollbarGrabHovered] = panelHi;
-            c[ImGuiCol_ScrollbarGrabActive] = accent;
+            c[ImGuiCol_ScrollbarGrabActive] = purple;
             c[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.55f);
             st.ScaleAllSizes(scale / 1.5f);
         }
@@ -1001,6 +1003,11 @@ namespace
             Row(label, help);
             ImGui::PushID(label);
             bool changed = ImGui::Combo("##v", index, items, count);
+            {
+                // A purple edge on the left of each choice box (the Immortal Edition look).
+                ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+                ImGui::GetWindowDrawList()->AddRectFilled(lo, ImVec2(lo.x + 2.0f, hi.y), IM_COL32(94, 43, 151, 255));
+            }
             ImGui::PopID();
             return changed;
         }
@@ -1011,7 +1018,7 @@ namespace
             ImGui::TableNextColumn();
             ImGui::TableNextColumn();
             ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.5f, 1.0f), "%s", text);   // pale blood (the launcher red, lighter)
+            ImGui::TextColored(ImVec4(1.0f, 0.80f, 0.35f, 1.0f), "%s", text);   // pale gold
             ImGui::PopTextWrapPos();
         }
 
@@ -1431,29 +1438,29 @@ namespace
                 return;
             {
                 // Choices, then "Custom" with a slider for any other rate.
-                static const int kRates[] = { 30, 60, 120, 144, 165, 240, 360 };
+                static const int kRates[] = { 30, 40, 60, 120, 144, 165, 240, 360 };
                 int fps = nd::options::ConfiguredFps();
                 char monitor[40];
                 std::snprintf(monitor, sizeof(monitor), "Match monitor (%d Hz)", nd::options::MonitorRefreshRate());
-                const char* names[] = { monitor, "30 (original)", "60", "120", "144", "165", "240", "360", "Custom" };
+                const char* names[] = { monitor, "30 (original)", "40 (handheld)", "60", "120", "144", "165", "240", "360", "Custom" };
                 static bool custom = false;
-                int index = 8;
+                int index = 9;
                 if (fps == 0)
                     index = 0;
-                for (int i = 0; i < 7; i++)
+                for (int i = 0; i < 8; i++)
                     if (fps == kRates[i])
                         index = i + 1;
                 if (custom)
-                    index = 8;
-                if (RowCombo("Frame rate", &index, names, 9, "The game's own speed is 30 FPS; higher rates keep game time correct."))
+                    index = 9;
+                if (RowCombo("Frame rate", &index, names, 10, "The game's own speed is 30 FPS; higher rates keep game time correct."))
                 {
-                    custom = index == 8;
+                    custom = index == 9;
                     if (index == 0)
                         nd::options::SetFps(0);
-                    else if (index <= 7)
+                    else if (index <= 8)
                         nd::options::SetFps(kRates[index - 1]);
                 }
-                if (index == 8)
+                if (index == 9)
                 {
                     int rate = fps ? fps : nd::options::MonitorRefreshRate(), pick = rate;
                     Row("Custom rate");
@@ -1593,35 +1600,52 @@ namespace
                 return;
             }
             {
-                // Header: the title in bold blood red with drips running off it, the
-                // version beside it, a close button, and a blood rule under it (as
-                // the launcher's banner edge).
-                ImGui::PushFont(s_fontBold ? s_fontBold : ImGui::GetFont());
-                ImGui::SetWindowFontScale(1.3f);
-                ImGui::TextColored(ImVec4(0.80f, 0.06f, 0.06f, 1.0f), "NEVERDEAD");
+                // Header (Immortal Edition art): NEVERDEAD in gold with a black
+                // drop shadow and ink spots, IMMORTAL EDITION in spaced purple, the
+                // version, a close button, then a gold-to-purple rule.
+                ImDrawList* dl = ImGui::GetWindowDrawList();
                 {
-                    // Drips: fixed spots under the letters, each a thin run with a drop.
-                    ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
-                    ImDrawList* dl = ImGui::GetWindowDrawList();
-                    static const float kAt[] = { 0.05f, 0.17f, 0.31f, 0.46f, 0.58f, 0.74f, 0.9f };
-                    static const float kLen[] = { 0.55f, 0.3f, 0.75f, 0.4f, 0.62f, 0.28f, 0.5f };
-                    float textH = hi.y - lo.y;
-                    for (size_t i = 0; i < sizeof(kAt) / sizeof(kAt[0]); i++)
-                    {
-                        float x = lo.x + (hi.x - lo.x) * kAt[i], y0 = hi.y - textH * 0.18f;
-                        float y1 = y0 + textH * kLen[i];
-                        dl->AddRectFilledMultiColor(ImVec2(x - 1.2f * scale, y0), ImVec2(x + 1.2f * scale, y1),
-                                                    IM_COL32(204, 16, 16, 255), IM_COL32(204, 16, 16, 255),
-                                                    IM_COL32(120, 4, 4, 255), IM_COL32(120, 4, 4, 255));
-                        dl->AddCircleFilled(ImVec2(x, y1), 2.3f * scale, IM_COL32(150, 6, 6, 255));
-                    }
+                    // A gold-to-purple bar down the window's left edge.
+                    ImVec2 wp = ImGui::GetWindowPos(), ws = ImGui::GetWindowSize();
+                    dl->AddRectFilledMultiColor(wp, ImVec2(wp.x + 4 * scale / 1.5f, wp.y + ws.y), IM_COL32(242, 183, 5, 255),
+                                                IM_COL32(242, 183, 5, 255), IM_COL32(94, 43, 151, 255), IM_COL32(94, 43, 151, 255));
                 }
-                ImGui::SameLine(0, em * 0.4f);
-                ImGui::TextColored(ImVec4(0.92f, 0.89f, 0.85f, 1.0f), "RECOMPILED");
+                ImGui::PushFont(s_fontBold ? s_fontBold : ImGui::GetFont());
+                ImGui::SetWindowFontScale(1.6f);
+                {
+                    ImVec2 at = ImGui::GetCursorScreenPos();
+                    float sh = 2.0f * scale / 1.5f;
+                    dl->AddText(ImVec2(at.x + sh, at.y + sh), IM_COL32(0, 0, 0, 255), "NEVERDEAD");
+                }
+                ImGui::TextColored(ImVec4(0.95f, 0.72f, 0.02f, 1.0f), "NEVERDEAD");
+                {
+                    ImVec2 lo = ImGui::GetItemRectMin(), hi = ImGui::GetItemRectMax();
+                    float w = hi.x - lo.x, h = hi.y - lo.y, u = scale / 1.5f;
+                    dl->AddCircleFilled(ImVec2(lo.x + w * 0.88f, lo.y + h * 0.02f), 3.0f * u, IM_COL32(94, 43, 151, 255));
+                    dl->AddCircleFilled(ImVec2(lo.x + w * 1.03f, lo.y + h * 0.85f), 2.0f * u, IM_COL32(242, 183, 5, 255));
+                    dl->AddCircleFilled(ImVec2(lo.x + w * 0.04f, lo.y + h * 0.95f), 1.6f * u, IM_COL32(94, 43, 151, 255));
+                    dl->AddCircleFilled(ImVec2(lo.x + w * 0.79f, lo.y + h * 1.0f), 2.5f * u, IM_COL32(0, 0, 0, 255));
+                }
+                ImGui::SetWindowFontScale(0.85f);
+                ImGui::SameLine(0, em * 0.7f);
+                {
+                    // Spaced capitals: each letter placed by hand.
+                    const char* sub = "IMMORTAL EDITION";
+                    ImVec2 at = ImGui::GetCursorScreenPos();
+                    float lineH = ImGui::GetTextLineHeight() / 0.85f * 1.6f;
+                    at.y += lineH - ImGui::GetTextLineHeight() - 3.0f * scale / 1.5f;
+                    float x = at.x, gap = em * 0.22f;
+                    for (const char* p = sub; *p; p++)
+                    {
+                        char ch[2] = { *p, 0 };
+                        dl->AddText(ImVec2(x, at.y), IM_COL32(165, 123, 214, 255), ch);
+                        x += ImGui::CalcTextSize(ch).x + gap;
+                    }
+                    ImGui::Dummy(ImVec2(x - at.x, 1));
+                }
                 ImGui::SetWindowFontScale(1.0f);
                 ImGui::PopFont();
-                ImGui::SameLine();
-                ImGui::AlignTextToFramePadding();
+                ImGui::SameLine(0, em * 0.6f);
                 ImGui::TextDisabled("%s", ND_VERSION);
                 float closeW = ImGui::GetFrameHeight();
                 ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - closeW);
@@ -1630,29 +1654,68 @@ namespace
                     open = false;
                 ImGui::PopStyleColor();
                 ImVec2 a = ImGui::GetCursorScreenPos();
-                float w = ImGui::GetContentRegionAvail().x;
-                ImDrawList* dl = ImGui::GetWindowDrawList();
-                dl->AddRectFilledMultiColor(a, ImVec2(a.x + w, a.y + 2 * scale), IM_COL32(204, 16, 16, 255),
-                                            IM_COL32(96, 4, 4, 40), IM_COL32(96, 4, 4, 40), IM_COL32(204, 16, 16, 255));
-                ImGui::Dummy(ImVec2(w, 4 * scale));
+                float w = ImGui::GetContentRegionAvail().x, t = 3 * scale / 1.5f;
+                dl->AddRectFilled(a, ImVec2(a.x + w * 0.3f, a.y + t), IM_COL32(242, 183, 5, 255));
+                dl->AddRectFilledMultiColor(ImVec2(a.x + w * 0.3f, a.y), ImVec2(a.x + w * 0.7f, a.y + t), IM_COL32(242, 183, 5, 255),
+                                            IM_COL32(94, 43, 151, 255), IM_COL32(94, 43, 151, 255), IM_COL32(242, 183, 5, 255));
+                dl->AddRectFilledMultiColor(ImVec2(a.x + w * 0.7f, a.y), ImVec2(a.x + w, a.y + t), IM_COL32(94, 43, 151, 255),
+                                            IM_COL32(94, 43, 151, 0), IM_COL32(94, 43, 151, 0), IM_COL32(94, 43, 151, 255));
+                ImGui::Dummy(ImVec2(w, 6 * scale / 1.5f));
             }
-            if (ImGui::BeginTabBar("tabs", ImGuiTabBarFlags_FittingPolicyResizeDown))
             {
-                if (ImGui::BeginTabItem("General")) { ImGui::Spacing(); TabGeneral(); ImGui::EndTabItem(); }
-                if (ImGui::BeginTabItem("Display")) { ImGui::Spacing(); TabDisplay(); ImGui::EndTabItem(); }
-                if (ImGui::BeginTabItem("Graphics")) { ImGui::Spacing(); TabGraphics(); ImGui::EndTabItem(); }
+                // Tabs: slanted panels, the chosen one gold with dark text.
+                static int s_tab = 0;
+                std::vector<const char*> tabs = { "General", "Display", "Graphics" };
 #if GAME_FR
-                if (ImGui::BeginTabItem("Character")) { ImGui::Spacing(); TabCharacter(); ImGui::EndTabItem(); }
+                tabs.push_back("Character");
 #endif
 #if GAME_DS
-                if (ImGui::BeginTabItem("Game")) { ImGui::Spacing(); TabGame(); ImGui::EndTabItem(); }
+                tabs.push_back("Game");
 #endif
-                if (ImGui::BeginTabItem("Performance")) { ImGui::Spacing(); TabPerformance(); ImGui::EndTabItem(); }
-                if (ImGui::BeginTabItem("Controls")) { ImGui::Spacing(); TabControls(); ImGui::EndTabItem(); }
-                if (ImGui::BeginTabItem("Achievements")) { ImGui::Spacing(); DrawAchievements(scale); ImGui::EndTabItem(); }
-                ImGui::EndTabBar();
+                tabs.push_back("Performance");
+                tabs.push_back("Controls");
+                tabs.push_back("Achievements");
+                if (s_tab >= int(tabs.size()))
+                    s_tab = 0;
+                ImDrawList* dl = ImGui::GetWindowDrawList();
+                float h = ImGui::GetFrameHeight() * 1.15f, slant = h * 0.22f, padX = em * 0.75f;
+                for (int i = 0; i < int(tabs.size()); i++)
+                {
+                    if (i)
+                        ImGui::SameLine(0, em * 0.2f);
+                    bool on = i == s_tab;
+                    ImGui::PushFont(on && s_fontBold ? s_fontBold : ImGui::GetFont());
+                    ImVec2 ts = ImGui::CalcTextSize(tabs[i]);
+                    ImVec2 lo = ImGui::GetCursorScreenPos();
+                    ImVec2 size(ts.x + padX * 2 + slant, h);
+                    ImGui::PushID(i);
+                    if (ImGui::InvisibleButton("tab", size))
+                        s_tab = i;
+                    ImGui::PopID();
+                    bool hot = ImGui::IsItemHovered();
+                    ImU32 fill = on ? IM_COL32(242, 183, 5, 255) : hot ? IM_COL32(62, 34, 96, 255) : IM_COL32(31, 24, 40, 255);
+                    dl->AddQuadFilled(ImVec2(lo.x + slant, lo.y), ImVec2(lo.x + size.x, lo.y), ImVec2(lo.x + size.x - slant, lo.y + h),
+                                      ImVec2(lo.x, lo.y + h), fill);
+                    dl->AddText(ImVec2(lo.x + slant * 0.5f + padX, lo.y + (h - ts.y) * 0.5f),
+                                on ? IM_COL32(18, 14, 22, 255) : IM_COL32(185, 174, 196, 255), tabs[i]);
+                    ImGui::PopFont();
+                }
+                ImGui::Spacing();
+                ImGui::Spacing();
+                const char* cur = tabs[s_tab];
+                if (!std::strcmp(cur, "General")) TabGeneral();
+                else if (!std::strcmp(cur, "Display")) TabDisplay();
+                else if (!std::strcmp(cur, "Graphics")) TabGraphics();
+#if GAME_FR
+                else if (!std::strcmp(cur, "Character")) TabCharacter();
+#endif
+#if GAME_DS
+                else if (!std::strcmp(cur, "Game")) TabGame();
+#endif
+                else if (!std::strcmp(cur, "Performance")) TabPerformance();
+                else if (!std::strcmp(cur, "Controls")) TabControls();
+                else DrawAchievements(scale);
             }
-
             ImGui::Spacing();
             ImGui::Separator();
             ImGui::Spacing();
@@ -1668,7 +1731,7 @@ namespace
             {
                 ImGui::TextUnformatted("For handheld PCs (Ryzen Z1 Extreme and similar):");
                 ImGui::TextDisabled("720p upscaled with AMD FSR, FXAA, 60 FPS, render target path,");
-                ImGui::TextDisabled("motion blur and depth of field off, shaders built before play.");
+                ImGui::TextDisabled("shaders built before play. 40 FPS suits 120 Hz handheld screens.");
                 ImGui::TextDisabled("The resolution and render path change at the next start.");
                 ImGui::Spacing();
                 if (ImGui::Button("Apply"))
@@ -1698,8 +1761,8 @@ namespace
             }
             float quitWidth = ImGui::CalcTextSize("Quit to desktop").x + ImGui::GetStyle().FramePadding.x * 2;
             ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - quitWidth);
-            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.50f, 0.03f, 0.03f, 1.0f));
-            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.78f, 0.08f, 0.07f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.37f, 0.17f, 0.59f, 1.0f));
+            ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.50f, 0.25f, 0.76f, 1.0f));
             if (ImGui::Button("Quit to desktop"))
                 ImGui::OpenPopup("Quit NeverDead?");
             ImGui::PopStyleColor(2);
