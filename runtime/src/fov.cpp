@@ -139,10 +139,73 @@ PPC_FUNC(sub_82C52DF0)
 // aspect so the sides open up.
 #include "log.h"
 #include <atomic>
+// The game camera's FOV setters, sub_821E6938 (f1 vertical FOV) and
+// sub_821E6840 (f1 horizontal FOV); gameplay calls sub_821E6938 every frame, store the FOV in the camera
+// (*0x8287CC38, vertical at +268, aspect at +244) and work out the values the
+// game culls, picks detail and streams textures with (+248 to +280). Widening
+// only the projection left those at 77 degrees, so the sides of a wider view
+// popped in. Widening the setters' inputs keeps all of it in step; the
+// projection built from the widened camera is then left alone.
+namespace
+{
+    constexpr uint32_t kCameraPtr = 0x8287CC38;
+    float s_widenedVfov = -1;   // camera +268 after our last widened set
+
+    // f1 is the full FOV in radians (the setter stores half of it); f2 is a
+    // fraction the setter multiplies by the screen aspect (*0x8287CC44).
+    bool WidenSetter(PPCContext& ctx, uint8_t* base)
+    {
+        int fov = nd::options::CameraFov();
+        double wide = nd::renderer::DisplayAspect() / (16.0 / 9.0);
+        if (fov == 77 && wide <= 1.001)
+            return false;
+        double rad = ctx.f1.f64;
+        if (!(rad > 0 && rad < 3.0))
+            return false;
+        constexpr double kDegToHalfRad = 3.14159265358979 / 360.0;
+        double scale = std::tan(fov * kDegToHalfRad) / std::tan(76.72 * kDegToHalfRad);
+        ctx.f1.f64 = 2 * std::atan(std::tan(rad / 2) * scale);
+        if (wide > 1.001)
+            ctx.f2.f64 *= wide;
+        return true;
+    }
+
+    void NoteSet(uint8_t* base, bool widened)
+    {
+        uint32_t cam = PPC_LOAD_U32(kCameraPtr);
+        s_widenedVfov = widened && cam ? LoadF(base, cam + 268) : -1;
+    }
+}
+
+extern "C" void __imp__sub_821E6938(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_821E6938)
+{
+    bool widened = WidenSetter(ctx, base);
+    __imp__sub_821E6938(ctx, base);
+    NoteSet(base, widened);
+}
+
+extern "C" void __imp__sub_821E6840(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_821E6840)
+{
+    bool widened = WidenSetter(ctx, base);
+    __imp__sub_821E6840(ctx, base);
+    NoteSet(base, widened);
+}
+
 extern "C" void __imp__sub_826E6D70(PPCContext& ctx, uint8_t* base);
 PPC_FUNC(sub_826E6D70)
 {
     double aspect = ctx.f2.f64;
+    // The game camera (called from sub_823D7200 with the camera in r11) already
+    // widened by its setter: build it as it is.
+    if (uint32_t(ctx.lr) == 0x823D7450 && ctx.r11.u32 && s_widenedVfov >= 0 &&
+        LoadF(base, ctx.r11.u32 + 268) == s_widenedVfov)
+    {
+        nd::renderer::NoteGameplayView();
+        __imp__sub_826E6D70(ctx, base);
+        return;
+    }
     if (aspect > 1.2 && aspect < 2.6 && ctx.f1.f64 > 0 && ctx.f1.f64 < 3.0)
     {
         nd::renderer::NoteGameplayView();
