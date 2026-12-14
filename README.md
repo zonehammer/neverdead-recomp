@@ -14,14 +14,66 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-Early setup. The repository, runtime and CI are in place; the game has not been
-recompiled or booted yet.
+Playable: the game is recompiled, boots, and runs from the title screen into gameplay with
+picture, audio, input and saves.
 
-- [x] Repository and CI (Windows clang-cl and llvm-mingw, Linux cross-build)
-- [ ] Extract the disc and recompile `default.xex`
-- [ ] First boot and a picture on screen
-- [ ] Audio, input, saves
-- [ ] Launcher options, Setup installer, first release
+What's done:
+
+- [x] Disc extraction and recompilation of `default.xex` (160 jump tables, 188 function bounds)
+- [x] Boot, picture, audio, input and saves
+- [x] FPS unlock: the game's own frame limiter follows the `fps` option (30 up to 360);
+      videos always play at 30 FPS
+- [x] Field of view slider (50-170 degrees) in the F1 menu and the launcher
+- [x] Button prompts: Xbox, PlayStation (drawn from the PS3 button font) or keyboard / mouse
+- [x] Screen filters (Grindhouse, Immortal, Demon Hunter, Archive Reel, Night Vision,
+      Blood Rage, Noir, Vivid)
+- [x] Fixed thin dark vertical lines at 2x / 3x resolution scale
+- [x] Correct lighting without ROV. NeverDead lights its scene in a -32..32 fixed-point HDR
+      render target with destination-alpha blending. Xenia's render target path stored it as
+      SNorm divided by 32, which made the scene far too dark. It's now stored as 16-bit
+      floats (Direct3D 12 and Vulkan), so the faster render target path is the default
+      again. ROV stays available in the F1 menu (`rov_path = 1`). About 3.4 ms of GPU time
+      per frame instead of about 6.5 ms on ROV at 2x scale.
+- [x] Handheld preset (launcher and F1 menu) for handheld PCs such as the ROG Ally or
+      Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 60 FPS, motion blur and depth
+      of field off, shaders built before play
+- [x] F1 settings overlay with Reset to defaults; launcher with saves, backups and key binding
+
+Next:
+
+- [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
+      (40 FPS option for 120 Hz screens, texture cache size on shared memory)
+- [ ] Confirm game speed at 120 FPS through a full level
+- [ ] Keyboard prompts and F1 menu polish
+- [ ] Setup installer and first release
+
+## Running on Linux / Steam Deck / Bazzite
+
+Add `NeverDeadLauncher.exe` to Steam as a non-Steam game and run it with Proton. Direct3D 12
+is used by default (through vkd3d-proton). To try Xenia's Vulkan renderer instead, set the
+launch options to `ND_GPU=vulkan %command%`. Then press **Handheld preset** in the launcher.
+
+## Useful commands
+
+Command Prompt, from the repository folder:
+
+```bat
+rem Build (llvm-mingw on PATH)
+set PATH=C:\llvm-mingw-20261020-ucrt-x86_64\bin;%PATH%
+cmake --build build
+
+rem Run the game
+cd /d build\runtime && NeverDeadRecomp.exe
+
+rem Run with ROV instead of render targets (testing)
+cd /d build\runtime && set "ND_RENDER_PATH=rov" && NeverDeadRecomp.exe
+
+rem Run with the Vulkan renderer (testing)
+cd /d build\runtime && set "ND_GPU=vulkan" && NeverDeadRecomp.exe
+
+rem Turn the half-float lighting fix off (testing; the scene goes dark)
+cd /d build\runtime && set "ND_FIXED16_FLOAT=0" && NeverDeadRecomp.exe
+```
 
 ## Building by hand
 
