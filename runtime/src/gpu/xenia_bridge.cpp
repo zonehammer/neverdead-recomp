@@ -1507,7 +1507,7 @@ namespace
                          "Emulates the console's video memory without render target copies. Can be faster or slower: compare FPS. Needs a restart."))
                 nd::options::SetRov(rov);
 #endif
-#if !(GAME_FNC || GAME_DS || GAME_FR)
+#if !(GAME_FNC || GAME_DS || GAME_FR || GAME_ND)
             // Fracture: always off (options.cpp - fighter flicker).
             bool adaptive = nd::options::AdaptiveWatch();
             if (RowCheck("Fast memory tracking", &adaptive, "Turn off if textures or models glitch."))
