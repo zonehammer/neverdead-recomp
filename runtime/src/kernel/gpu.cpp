@@ -26,6 +26,7 @@
 #include "os.h"
 #include "threads.h"
 #include "options.h"
+#include "../profiler.h"
 #include "photo.h"
 
 #include <atomic>
@@ -855,6 +856,48 @@ static void NotePerformance()
     nd::game::OnFramePresented();   // nd_fps.cpp: real frame time as the game's step
 #endif
     using clock = std::chrono::steady_clock;
+    {
+        // UI vblank A/B test (F1): 20 s with the UI tick thread sleeping on a
+        // timer, 20 s with the driver's vblank wait, and so on.
+        static const uint32_t mainTid = os::CurrentHostThreadId();
+        static clock::time_point phaseStart;
+        static bool phaseSleep = false;
+        static uint32_t phaseFrames = 0;
+        static unsigned long long mainCpu0 = 0, uiCpu0 = 0;
+        clock::time_point t = clock::now();
+        auto beginPhase = [&](bool sleep) {
+            phaseSleep = sleep;
+            nd::renderer::SetUiVblankSleep(sleep);
+            phaseStart = t;
+            phaseFrames = 0;
+            mainCpu0 = nd::profiler::ThreadCpu100ns(mainTid);
+            uiCpu0 = nd::profiler::ThreadCpu100ns(nd::renderer::UiVblankThreadId());
+        };
+        if (nd::renderer::UiVblankTest())
+        {
+            if (phaseStart == clock::time_point())
+                beginPhase(true);
+            else
+            {
+                phaseFrames++;
+                double s = std::chrono::duration<double>(t - phaseStart).count();
+                if (s >= 20.0)
+                {
+                    unsigned long long mainCpu = nd::profiler::ThreadCpu100ns(mainTid);
+                    unsigned long long uiCpu = nd::profiler::ThreadCpu100ns(nd::renderer::UiVblankThreadId());
+                    Log("UI vblank test: %s for %.0f s: %.1f fps, main thread %.0f%% of a core, UI vblank thread %.0f%%",
+                        phaseSleep ? "timer (sleeping)" : "driver vblank wait", s, phaseFrames / s,
+                        double(mainCpu - mainCpu0) / 1e5 / s, double(uiCpu - uiCpu0) / 1e5 / s);
+                    beginPhase(!phaseSleep);
+                }
+            }
+        }
+        else if (phaseStart != clock::time_point())
+        {
+            nd::renderer::SetUiVblankSleep(false);
+            phaseStart = clock::time_point();
+        }
+    }
     static clock::time_point start, last;
     static uint32_t frames = 0, over = 0;
     static double worst = 0;

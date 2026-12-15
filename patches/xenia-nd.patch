@@ -26247,7 +26247,7 @@ index 0000000..3b08642
 +
 +#endif  // XENIA_UI_D3D12_WET_NIS_H_
 diff --git a/src/xenia/ui/presenter.cc b/src/xenia/ui/presenter.cc
-index ab28ca4..905bf4a 100644
+index ab28ca4..23dca43 100644
 --- a/src/xenia/ui/presenter.cc
 +++ b/src/xenia/ui/presenter.cc
 @@ -10,6 +10,7 @@
@@ -26258,7 +26258,7 @@ index ab28ca4..905bf4a 100644
  #include <utility>
  
  #include "xenia/base/assert.h"
-@@ -71,9 +72,22 @@ DEFINE_int32(
+@@ -71,9 +72,24 @@ DEFINE_int32(
      "maintain aspect ratio without letterboxing or stretching.",
      "Display");
  
@@ -26276,12 +26276,14 @@ index ab28ca4..905bf4a 100644
 +#if XE_WET_RUNTIME
 +std::atomic<uint64_t> nd_ui_vblank_waits{0}, nd_ui_vblank_fails{0},
 +    nd_ui_vblank_wait_ns{0}, nd_ui_vblank_loops{0};
++std::atomic<bool> nd_ui_vblank_sleep{false};
++std::atomic<uint32_t> nd_ui_vblank_tid{0};
 +#endif
 +
  void Presenter::FatalErrorHostGpuLossCallback(
      [[maybe_unused]] bool is_responsible,
      [[maybe_unused]] bool statically_from_ui_thread) {
-@@ -490,6 +504,13 @@ void Presenter::SetGuestOutputPaintConfigFromUIThread(
+@@ -490,6 +506,13 @@ void Presenter::SetGuestOutputPaintConfigFromUIThread(
      modified = true;
      request_repaint = true;
    }
@@ -26295,7 +26297,7 @@ index ab28ca4..905bf4a 100644
    if (modified) {
      {
        std::unique_lock<std::mutex> config_lock(
-@@ -645,6 +666,26 @@ std::unique_lock<std::mutex> Presenter::ConsumeGuestOutput(
+@@ -645,6 +668,26 @@ std::unique_lock<std::mutex> Presenter::ConsumeGuestOutput(
        guest_output_properties_[mailbox_index];
    mailbox_index_or_max_if_inactive_out =
        properties.IsActive() ? mailbox_index : UINT32_MAX;
@@ -26322,7 +26324,7 @@ index ab28ca4..905bf4a 100644
    if (properties_out) {
      *properties_out = properties;
    }
-@@ -836,8 +877,30 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
+@@ -836,8 +879,30 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
    uint32_t output_width_clamped = std::min(output_width, max_rt_width);
    uint32_t output_height_clamped = std::min(output_height, max_rt_height);
  
@@ -26355,7 +26357,7 @@ index ab28ca4..905bf4a 100644
      // FidelityFX Super Resolution and Contrast Adaptive Sharpening only work
      // good for up to 2x2 upscaling due to the way they fetch texels.
      // CAS is primarily a sharpening filter, not an upscaling one (its upscaling
-@@ -859,7 +922,7 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
+@@ -859,7 +924,7 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
        ffx_last_size.first = properties.frontbuffer_width;
        ffx_last_size.second = properties.frontbuffer_height;
      }
@@ -26364,24 +26366,67 @@ index ab28ca4..905bf4a 100644
          (ffx_last_size.first < output_width_clamped ||
           ffx_last_size.second < output_height_clamped)) {
        // AMD FidelityFX Super Resolution - upsample along at least one axis.
-@@ -1419,6 +1482,9 @@ Microsoft::WRL::ComPtr<IDXGIOutput> Presenter::GetDXGIOutputForMonitor(
+@@ -1417,9 +1482,29 @@ Microsoft::WRL::ComPtr<IDXGIOutput> Presenter::GetDXGIOutputForMonitor(
+ }
+ 
  void Presenter::DXGIUITickThread() {
++#if XE_WET_RUNTIME
++  nd_ui_vblank_tid.store(uint32_t(GetCurrentThreadId()),
++                         std::memory_order_relaxed);
++  // Test timing: a high-resolution waitable timer, re-armed for each 60 Hz tick.
++  HANDLE nd_timer = CreateWaitableTimerExW(
++      nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
++      TIMER_ALL_ACCESS);
++  if (!nd_timer) {
++    nd_timer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
++  }
++  auto nd_next_tick = std::chrono::steady_clock::now();
++#endif
    std::unique_lock<std::mutex> dxgi_ui_tick_lock(dxgi_ui_tick_mutex_);
    while (true) {
 +#if XE_WET_RUNTIME
 +    nd_ui_vblank_loops.fetch_add(1, std::memory_order_relaxed);
 +#endif
      if (dxgi_ui_tick_thread_shutdown_) {
++#if XE_WET_RUNTIME
++      if (nd_timer) {
++        CloseHandle(nd_timer);
++      }
++#endif
        return;
      }
-@@ -1433,7 +1499,21 @@ void Presenter::DXGIUITickThread() {
+     if (!AreDXGIUITicksWaitable(dxgi_ui_tick_lock)) {
+@@ -1433,7 +1518,44 @@ void Presenter::DXGIUITickThread() {
      {
        Microsoft::WRL::ComPtr<IDXGIOutput> dxgi_output = dxgi_ui_tick_output_;
        dxgi_ui_tick_lock.unlock();
 +#if XE_WET_RUNTIME
 +      auto nd_wait_start = std::chrono::steady_clock::now();
-+#endif
++      if (nd_ui_vblank_sleep.load(std::memory_order_relaxed) && nd_timer) {
++        // Sleep to the next 60 Hz tick (keeping the phase; resync after a
++        // stall) instead of the driver's vblank wait.
++        const auto period = std::chrono::nanoseconds(16666667);
++        nd_next_tick += period;
++        if (nd_next_tick < nd_wait_start ||
++            nd_next_tick > nd_wait_start + period * 2) {
++          nd_next_tick = nd_wait_start + period;
++        }
++        LARGE_INTEGER due;
++        due.QuadPart = -std::max<int64_t>(
++            1, std::chrono::duration_cast<std::chrono::nanoseconds>(
++                   nd_next_tick - nd_wait_start)
++                       .count() /
++                   100);
++        wait_succeeded =
++            SetWaitableTimer(nd_timer, &due, 0, nullptr, nullptr, FALSE) &&
++            WaitForSingleObject(nd_timer, 100) == WAIT_OBJECT_0;
++      } else {
++        wait_succeeded = SUCCEEDED(dxgi_ui_tick_output_->WaitForVBlank());
++        nd_next_tick = std::chrono::steady_clock::now();
++      }
++#else
        wait_succeeded = SUCCEEDED(dxgi_ui_tick_output_->WaitForVBlank());
++#endif
 +#if XE_WET_RUNTIME
 +      nd_ui_vblank_wait_ns.fetch_add(
 +          uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
@@ -26397,7 +26442,7 @@ index ab28ca4..905bf4a 100644
      dxgi_ui_tick_lock.lock();
      if (wait_succeeded) {
 diff --git a/src/xenia/ui/presenter.h b/src/xenia/ui/presenter.h
-index b1d3822..947d8cb 100644
+index b1d3822..8531582 100644
 --- a/src/xenia/ui/presenter.h
 +++ b/src/xenia/ui/presenter.h
 @@ -13,6 +13,7 @@
@@ -26408,7 +26453,7 @@ index b1d3822..947d8cb 100644
  #include <climits>
  #include <cmath>
  #include <condition_variable>
-@@ -50,6 +51,13 @@ DECLARE_bool(present_render_pass_clear);
+@@ -50,6 +51,17 @@ DECLARE_bool(present_render_pass_clear);
  namespace xe {
  namespace ui {
  
@@ -26417,12 +26462,16 @@ index b1d3822..947d8cb 100644
 +// spent inside WaitForVBlank, and loop iterations).
 +extern std::atomic<uint64_t> nd_ui_vblank_waits, nd_ui_vblank_fails,
 +    nd_ui_vblank_wait_ns, nd_ui_vblank_loops;
++// Test: sleep to the next 60 Hz tick instead of IDXGIOutput::WaitForVBlank
++// (which polls under Wine / Proton). The tick thread's OS thread id.
++extern std::atomic<bool> nd_ui_vblank_sleep;
++extern std::atomic<uint32_t> nd_ui_vblank_tid;
 +#endif
 +
  class Presenter;
  class Window;
  class Win32Window;
-@@ -201,6 +209,10 @@ class Presenter {
+@@ -201,6 +213,10 @@ class Presenter {
        // AMD FidelityFX Super Resolution upsampling, Contrast Adaptive
        // Sharpening otherwise.
        kFsr,
@@ -26433,7 +26482,7 @@ index b1d3822..947d8cb 100644
      };
  
      // This value is used as a lerp factor.
-@@ -270,6 +282,13 @@ class Presenter {
+@@ -270,6 +286,13 @@ class Presenter {
      bool GetDither() const { return dither_; }
      void SetDither(bool new_dither) { dither_ = new_dither; }
  
@@ -26447,7 +26496,7 @@ index b1d3822..947d8cb 100644
     private:
      // Tools, rather than the emulator itself, must not allow overscan cutoff
      // and must use the kBilinear effect as the image must be as close to the
-@@ -280,6 +299,9 @@ class Presenter {
+@@ -280,6 +303,9 @@ class Presenter {
      uint32_t fsr_max_upsampling_passes_ = kFsrMaxUpscalingPassesMax;
      float fsr_sharpness_reduction_ = kFsrSharpnessReductionDefault;
      bool dither_ = false;
@@ -26457,7 +26506,7 @@ index b1d3822..947d8cb 100644
    };
  
    Presenter(const Presenter& presenter) = delete;
-@@ -323,6 +345,11 @@ class Presenter {
+@@ -323,6 +349,11 @@ class Presenter {
    // multiple at the same time, and it should acquire the latest guest output
    // image via ConsumeGuestOutput.
    virtual bool CaptureGuestOutput(RawImage& image_out) = 0;
@@ -26469,7 +26518,7 @@ index b1d3822..947d8cb 100644
    const GuestOutputPaintConfig& GetGuestOutputPaintConfigFromUIThread() const {
      return guest_output_paint_config_;
    }
-@@ -396,6 +423,9 @@ class Presenter {
+@@ -396,6 +427,9 @@ class Presenter {
      kFsrEasu,
      kFsrRcas,
      kFsrRcasDither,

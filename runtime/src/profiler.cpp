@@ -423,9 +423,25 @@ namespace nd::profiler
             Start(a.seconds);
         }, new Args{ seconds, delay }, 1 << 16);
     }
+    unsigned long long ThreadCpu100ns(unsigned int tid)
+    {
+        if (!tid)
+            return 0;
+        HANDLE h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, tid);
+        if (!h)
+            return 0;
+        FILETIME c, e, k, u;
+        unsigned long long t = 0;
+        if (GetThreadTimes(h, &c, &e, &k, &u))
+            t = ((unsigned long long)(k.dwHighDateTime) << 32 | k.dwLowDateTime) +
+                ((unsigned long long)(u.dwHighDateTime) << 32 | u.dwLowDateTime);
+        ::CloseHandle(h);
+        return t;
+    }
 #else
     void Start(double) {}
     void Toggle() {}
     void StartFromEnv() {}
+    unsigned long long ThreadCpu100ns(unsigned int) { return 0; }
 #endif
 }

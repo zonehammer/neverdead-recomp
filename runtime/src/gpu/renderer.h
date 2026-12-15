@@ -50,6 +50,12 @@ namespace nd::renderer
     bool CommandThreadTimes(uint64_t ns[5]);
     // The presenter's UI vblank thread: waits, failed waits, ns waiting, loops (cumulative).
     bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops);
+    // A/B test (F1): the UI vblank thread sleeps on a 60 Hz timer instead of
+    // the driver's vblank wait. The test alternates the two every 20 s.
+    void SetUiVblankTest(bool on);
+    bool UiVblankTest();
+    void SetUiVblankSleep(bool on);
+    uint32_t UiVblankThreadId();
     // The translation time split into 20 parts (ms, cumulative; see NdCpPart in
     // xenia/gpu/nd_cp_profile.h), draws, submissions and packets so far.
     bool CommandThreadParts(double ms[20], uint64_t& draws, uint64_t& submissions, uint64_t& packets);

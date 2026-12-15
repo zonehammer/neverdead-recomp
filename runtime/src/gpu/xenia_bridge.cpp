@@ -1549,6 +1549,17 @@ namespace
                 nd::renderer_host::Log(fewerTraps ? "Performance test: fewer write traps on"
                                                   : "Performance test: fewer write traps off");
             }
+            bool uiTest = nd::renderer::UiVblankTest();
+            if (RowCheck("UI vblank: sleep instead of polling (A/B test)", &uiTest,
+                         "The emulator's UI tick thread waits for each vblank by polling under Proton (about 40% of a "
+                         "core). On alternates every 20 s between that and a sleeping 60 Hz timer, and logs FPS and the "
+                         "CPU use of the game's main thread and that thread for each phase. Check that this menu and "
+                         "pop-ups still draw smoothly. Off at every start."))
+            {
+                nd::renderer::SetUiVblankTest(uiTest);
+                nd::renderer_host::Log(uiTest ? "Performance test: UI vblank A/B test on"
+                                              : "Performance test: UI vblank A/B test off");
+            }
             static bool profiling = false;
             if (RowCheck("CPU profile, 20 s (test)", &profiling,
                          "Records where every thread spends its time for 20 seconds, then writes profile.txt next "
@@ -2569,6 +2580,12 @@ namespace nd::renderer
     }
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
+
+    static std::atomic<bool> s_uiVblankTest{ false };
+    void SetUiVblankTest(bool on) { s_uiVblankTest = on; }
+    bool UiVblankTest() { return s_uiVblankTest.load(std::memory_order_relaxed); }
+    void SetUiVblankSleep(bool on) { xe::ui::nd_ui_vblank_sleep = on; }
+    uint32_t UiVblankThreadId() { return xe::ui::nd_ui_vblank_tid.load(std::memory_order_relaxed); }
 
     bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops)
     {
