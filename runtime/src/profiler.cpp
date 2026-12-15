@@ -254,12 +254,99 @@ namespace nd::profiler
         }
     }
 
+    namespace
+    {
+        // Under Wine / Proton (where suspending threads crashes): how busy each
+        // thread is, from its CPU time over the period. Nothing is paused.
+        struct ThreadTime { uint32_t tid; uint64_t cpu100ns; std::string name; };
+
+        std::vector<ThreadTime> ReadThreadTimes()
+        {
+            std::vector<ThreadTime> out;
+            HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+            if (snap == INVALID_HANDLE_VALUE)
+                return out;
+            THREADENTRY32 te{};
+            te.dwSize = sizeof(te);
+            DWORD pid = GetCurrentProcessId();
+            using GetDescFn = HRESULT(WINAPI*)(HANDLE, PWSTR*);
+            static auto getDesc = reinterpret_cast<GetDescFn>(
+                GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "GetThreadDescription"));
+            for (BOOL ok = Thread32First(snap, &te); ok; ok = Thread32Next(snap, &te))
+            {
+                if (te.th32OwnerProcessID != pid)
+                    continue;
+                HANDLE h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, te.th32ThreadID);
+                if (!h)
+                    continue;
+                FILETIME c, e, k, u;
+                if (GetThreadTimes(h, &c, &e, &k, &u))
+                {
+                    ThreadTime t;
+                    t.tid = te.th32ThreadID;
+                    t.cpu100ns = ((uint64_t(k.dwHighDateTime) << 32) | k.dwLowDateTime) +
+                                 ((uint64_t(u.dwHighDateTime) << 32) | u.dwLowDateTime);
+                    PWSTR desc = nullptr;
+                    if (getDesc && SUCCEEDED(getDesc(h, &desc)) && desc)
+                    {
+                        char buf[128];
+                        WideCharToMultiByte(CP_UTF8, 0, desc, -1, buf, sizeof(buf), nullptr, nullptr);
+                        t.name = buf;
+                        LocalFree(desc);
+                    }
+                    out.push_back(t);
+                }
+                CloseHandle(h);
+            }
+            CloseHandle(snap);
+            return out;
+        }
+
+        void ThreadUsageMain(void* arg)
+        {
+            double seconds = *static_cast<double*>(arg);
+            delete static_cast<double*>(arg);
+            auto before = ReadThreadTimes();
+            uint64_t t0 = GetTickCount64();
+            Sleep(DWORD(seconds * 1000));
+            auto after = ReadThreadTimes();
+            double elapsed = (GetTickCount64() - t0) / 1000.0;
+            std::map<uint32_t, uint64_t> start;
+            for (auto& t : before) start[t.tid] = t.cpu100ns;
+            struct Row { double pct; uint32_t tid; std::string name; };
+            std::vector<Row> rows;
+            double total = 0;
+            for (auto& t : after)
+            {
+                auto it = start.find(t.tid);
+                uint64_t used = t.cpu100ns - (it != start.end() ? it->second : 0);
+                double pct = used / 1e7 / elapsed * 100.0;
+                total += pct;
+                rows.push_back({ pct, t.tid, t.name });
+            }
+            std::sort(rows.begin(), rows.end(), [](const Row& a, const Row& b) { return a.pct > b.pct; });
+            Log("Thread CPU use over %.0f s (100%% = one whole core; %.0f%% in all, %zu threads):",
+                elapsed, total, rows.size());
+            for (size_t i = 0; i < rows.size() && i < 12; i++)
+                Log("   %5.1f%%  thread %u %s", rows[i].pct, rows[i].tid,
+                    rows[i].name.empty() ? "(no name)" : rows[i].name.c_str());
+            s_running = false;
+        }
+    }
+
     void Start(double seconds)
     {
-        // Suspending threads to sample them crashes under Wine / Proton.
+        // Suspending threads to sample them crashes under Wine / Proton: measure
+        // each thread's CPU use over the period instead (nothing is paused).
         if (GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "wine_get_version"))
         {
-            Log("Profiler: not available under Wine / Proton");
+            if (s_running.exchange(true))
+                return;
+            if (seconds <= 0)
+                seconds = 20;
+            Log("Profiler (Wine / Proton): measuring each thread's CPU use for %.0f s", seconds);
+            if (!os::StartThread(ThreadUsageMain, new double(seconds), 1 << 16))
+                s_running = false;
             return;
         }
         std::lock_guard lock(s_lock);
