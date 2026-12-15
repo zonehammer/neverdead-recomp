@@ -28,6 +28,8 @@ namespace nd
 #include "music.h"
 #include "profiler.h"
 namespace nd { void SetAdaptiveWatch(bool enabled); }
+// F1 test (NeverDead): adaptive vblank, off at every start (SetVsyncRate).
+[[maybe_unused]] static std::atomic<bool> s_ndLateFlipTest{false};
 #include <map>
 #include <ctime>
 #define STB_IMAGE_STATIC
@@ -1549,6 +1551,17 @@ namespace
                 nd::renderer_host::Log(fewerTraps ? "Performance test: fewer write traps on"
                                                   : "Performance test: fewer write traps off");
             }
+            bool lateFlip = s_ndLateFlipTest.load(std::memory_order_relaxed);
+            if (RowCheck("Late frames go out at once (test)", &lateFlip,
+                         "After every frame the GPU waits for the next vblank before it starts the next one "
+                         "(about 3.5 ms a frame on the handheld). On sends a vblank at once when the frame is "
+                         "late, as in WET. The game may stutter or run at the wrong speed while on. Off at every start."))
+            {
+                s_ndLateFlipTest.store(lateFlip, std::memory_order_relaxed);
+                xe::gpu::nd_adaptive_vblank = lateFlip && nd::options::Fps() > 30;
+                nd::renderer_host::Log(lateFlip ? "Performance test: late frames go out at once (adaptive vblank) on"
+                                                : "Performance test: late frames go out at once (adaptive vblank) off");
+            }
             static bool profiling = false;
             if (RowCheck("CPU profile, 20 s (test)", &profiling,
                          "Records where every thread spends its time for 20 seconds, then writes profile.txt next "
@@ -2556,7 +2569,7 @@ namespace nd::renderer
         // instead of waiting a whole extra vblank. ND_NO_ADAPTIVE_VBLANK=1 turns it off.
         static const bool off = std::getenv("ND_NO_ADAPTIVE_VBLANK") != nullptr;
         // WET only: tuned for one vblank per frame (Conan waits for two).
-        xe::gpu::nd_adaptive_vblank = GAME_WET && !off && nd::options::Fps() > 30;
+        xe::gpu::nd_adaptive_vblank = (GAME_WET || (GAME_ND && s_ndLateFlipTest.load())) && !off && nd::options::Fps() > 30;
     }
 
     void SetResolveReadback(bool on)
