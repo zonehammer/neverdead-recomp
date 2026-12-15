@@ -942,6 +942,19 @@ static void NotePerformance()
                 }
             }
             {
+                // The presenter's UI vblank thread (Proton: a busy thread next to vkd3d_queue).
+                static uint64_t wB = 0, fB = 0, nB = 0, lB = 0;
+                uint64_t w, f, n, l;
+                if (nd::renderer::UiVblankStats(w, f, n, l))
+                {
+                    double dw = double(w - wB);
+                    Log("   UI vblank thread: %.0f waits/s (%.0f failed), %.2f ms per wait, %.0f loops/s",
+                        dw / span, double(f - fB) / span, dw > 0 ? double(n - nB) / 1e6 / dw : 0.0,
+                        double(l - lB) / span);
+                    wB = w; fB = f; nB = n; lB = l;
+                }
+            }
+            {
                 // Write traps per second (Proton: each one is a slow exception).
                 static uint64_t faultsBefore = 0, protectsBefore = 0, invalBefore = 0;
                 uint64_t faults, protects, checks, inval, cooled;

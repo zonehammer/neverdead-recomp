@@ -48,6 +48,8 @@ namespace nd::renderer
     // The GPU emulation's command thread, total ns: waiting for the title's
     // commands, executing them, flip waits, other waits, waiting for the GPU.
     bool CommandThreadTimes(uint64_t ns[5]);
+    // The presenter's UI vblank thread: waits, failed waits, ns waiting, loops (cumulative).
+    bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops);
     // The translation time split into 12 parts (ms, cumulative; see
     // NdCpPart in d3d12_command_processor.h), draws and submissions so far.
     bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions);

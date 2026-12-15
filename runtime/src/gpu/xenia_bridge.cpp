@@ -2570,6 +2570,15 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops)
+    {
+        waits = xe::ui::nd_ui_vblank_waits.load(std::memory_order_relaxed);
+        fails = xe::ui::nd_ui_vblank_fails.load(std::memory_order_relaxed);
+        waitNs = xe::ui::nd_ui_vblank_wait_ns.load(std::memory_order_relaxed);
+        loops = xe::ui::nd_ui_vblank_loops.load(std::memory_order_relaxed);
+        return true;
+    }
+
     bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions)
     {
 #if ND_HAVE_D3D12
