@@ -241,12 +241,40 @@ GUEST_IMPORT(XamInputGetState)
         // Diagnostics for mouse aim: who reads the controller, into which buffer.
         static std::mutex lock;
         static std::vector<uint32_t> seen;
+        // Calls per caller (lr) and host thread, logged every 10 s.
+        struct Caller { uint32_t lr, tid; uint64_t n; };
+        static std::vector<Caller> callers;
+        static auto since = std::chrono::steady_clock::now();
         std::lock_guard g(lock);
         uint32_t lr = uint32_t(ctx.lr);
         if (seen.size() < 8 && std::find(seen.begin(), seen.end(), lr) == seen.end())
         {
             seen.push_back(lr);
             Log("Input: XamInputGetState(user %u) called from %08X into %08X", user, lr, state);
+        }
+        uint32_t tid = os::CurrentHostThreadId();
+        auto c = std::find_if(callers.begin(), callers.end(),
+                              [&](const Caller& x) { return x.lr == lr && x.tid == tid; });
+        if (c != callers.end())
+            c->n++;
+        else if (callers.size() < 16)
+            callers.push_back({ lr, tid, 1 });
+        auto now = std::chrono::steady_clock::now();
+        double secs = std::chrono::duration<double>(now - since).count();
+        if (secs >= 10.0)
+        {
+            std::sort(callers.begin(), callers.end(), [](const Caller& a, const Caller& b) { return a.n > b.n; });
+            std::string line;
+            char b[96];
+            for (size_t i = 0; i < callers.size() && i < 4; i++)
+            {
+                std::snprintf(b, sizeof(b), "%s%08X on host thread %u: %.0f/s", i ? ", " : "", callers[i].lr,
+                              callers[i].tid, double(callers[i].n) / secs);
+                line += b;
+            }
+            Log("Input: XamInputGetState callers: %s", line.c_str());
+            callers.clear();
+            since = now;
         }
     }
     HostPadState s;

@@ -2570,6 +2570,13 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    bool CommandThreadTimes(uint64_t ns[5])
+    {
+        for (int i = 0; i < 5; i++)
+            ns[i] = xe::gpu::nd_cp_ns[i].load(std::memory_order_relaxed);
+        return true;
+    }
+
     bool VideoMemory(uint64_t& usedMB, uint64_t& budgetMB)
     {
 #ifdef _WIN32

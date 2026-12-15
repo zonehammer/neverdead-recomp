@@ -45,6 +45,9 @@ namespace nd::renderer
     void SetVsyncRate(uint32_t hz);
     // Vblanks released early for a late frame so far (adaptive vblank).
     uint32_t EarlyVblanks();
+    // The GPU emulation's command thread, total ns: waiting for the title's
+    // commands, executing them, flip waits, other waits, waiting for the GPU.
+    bool CommandThreadTimes(uint64_t ns[5]);
     // Copy render-to-texture results back into guest memory (Fracture kit recolouring).
     void SetResolveReadback(bool on);
     // GPU time so far in microseconds per kind of work (draws, render target

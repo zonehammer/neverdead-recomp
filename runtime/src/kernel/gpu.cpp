@@ -901,6 +901,23 @@ static void NotePerformance()
                 "submissions %.2f",
                 busy, ms[0], ms[1], ms[2] + ms[7], ms[7], ms[2], ms[3], ms[4], ms[5], ms[6]);
             {
+                // The command thread's time per frame (Ally: why the GPU idles).
+                static uint64_t cpBefore[5] = {};
+                uint64_t cp[5];
+                if (nd::renderer::CommandThreadTimes(cp))
+                {
+                    double f = double(frames - 1), ms[5];
+                    for (int i = 0; i < 5; i++)
+                    {
+                        ms[i] = f > 0 ? double(cp[i] - cpBefore[i]) / 1e6 / f : 0;
+                        cpBefore[i] = cp[i];
+                    }
+                    Log("   GPU command thread per frame: %.2f ms waiting for the game's commands, %.2f ms "
+                        "translating, %.2f ms waiting for vblank (flip), %.2f ms other waits, %.2f ms waiting for the GPU",
+                        ms[0], ms[1] - ms[2] - ms[3] - ms[4], ms[2], ms[3], ms[4]);
+                }
+            }
+            {
                 // Write traps per second (Proton: each one is a slow exception).
                 static uint64_t faultsBefore = 0, protectsBefore = 0, invalBefore = 0;
                 uint64_t faults, protects, checks, inval, cooled;

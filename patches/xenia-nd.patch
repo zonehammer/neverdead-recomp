@@ -3568,7 +3568,7 @@ index 8f6087b..47c87ee 100644
  
  static void set_name(HANDLE thread, const std::string_view name) {
 diff --git a/src/xenia/gpu/command_processor.cc b/src/xenia/gpu/command_processor.cc
-index ce08d19..17d10c7 100644
+index ce08d19..e33c040 100644
 --- a/src/xenia/gpu/command_processor.cc
 +++ b/src/xenia/gpu/command_processor.cc
 @@ -9,6 +9,15 @@
@@ -3958,7 +3958,49 @@ index ce08d19..17d10c7 100644
  using namespace xe::gpu::xenos;
  
  CommandProcessor::CommandProcessor(GraphicsSystem* graphics_system,
-@@ -244,6 +610,7 @@ void CommandProcessor::WorkerThreadMain() {
+@@ -212,6 +578,9 @@ void CommandProcessor::WorkerThreadMain() {
+       // We've run out of commands to execute.
+       // We spin here waiting for new ones, as the overhead of waiting on our
+       // event is too high.
++#if XE_WET_RUNTIME
++      auto nd_stall_start = std::chrono::steady_clock::now();
++#endif
+       PrepareForWait();
+       uint32_t loop_count = 0;
+       do {
+@@ -229,6 +598,13 @@ void CommandProcessor::WorkerThreadMain() {
+                (write_ptr_index == 0xBAADF00D ||
+                 read_ptr_index_ == write_ptr_index));
+       ReturnFromWait();
++#if XE_WET_RUNTIME
++      nd_cp_ns[0].fetch_add(
++          uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                       std::chrono::steady_clock::now() - nd_stall_start)
++                       .count()),
++          std::memory_order_relaxed);
++#endif
+       if (!worker_running_ || !pending_fns_.empty()) {
+         continue;
+       }
+@@ -236,7 +612,17 @@ void CommandProcessor::WorkerThreadMain() {
+     assert_true(read_ptr_index_ != write_ptr_index);
+ 
+     // Execute. Note that we handle wraparound transparently.
++#if XE_WET_RUNTIME
++    auto nd_exec_start = std::chrono::steady_clock::now();
++#endif
+     read_ptr_index_ = ExecutePrimaryBuffer(read_ptr_index_, write_ptr_index);
++#if XE_WET_RUNTIME
++    nd_cp_ns[1].fetch_add(
++        uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                     std::chrono::steady_clock::now() - nd_exec_start)
++                     .count()),
++        std::memory_order_relaxed);
++#endif
+ 
+     // TODO(benvanik): use reader->Read_update_freq_ and only issue after moving
+     //     that many indices.
+@@ -244,6 +630,7 @@ void CommandProcessor::WorkerThreadMain() {
        xe::store_and_swap<uint32_t>(
            memory_->TranslatePhysical(read_ptr_writeback_ptr_), read_ptr_index_);
      }
@@ -3966,7 +4008,7 @@ index ce08d19..17d10c7 100644
  
      // FIXME: We're supposed to process the WAIT_UNTIL register at this point,
      // but no games seem to actually use it.
-@@ -349,6 +716,7 @@ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
+@@ -349,6 +736,7 @@ void CommandProcessor::WriteRegister(uint32_t index, uint32_t value) {
        uint32_t scratch_addr = regs.values[XE_GPU_REG_SCRATCH_ADDR];
        uint32_t mem_addr = scratch_addr + (scratch_reg * 4);
        xe::store_and_swap<uint32_t>(memory_->TranslatePhysical(mem_addr), value);
@@ -3974,7 +4016,7 @@ index ce08d19..17d10c7 100644
      }
    } else {
      switch (index) {
-@@ -633,6 +1001,26 @@ bool CommandProcessor::ExecutePacket(RingBuffer* reader) {
+@@ -633,6 +1021,26 @@ bool CommandProcessor::ExecutePacket(RingBuffer* reader) {
    }
  }
  
@@ -4001,7 +4043,7 @@ index ce08d19..17d10c7 100644
  bool CommandProcessor::ExecutePacketType0(RingBuffer* reader, uint32_t packet) {
    // Type-0 packet.
    // Write count registers in sequence to the registers starting at
-@@ -650,6 +1038,13 @@ bool CommandProcessor::ExecutePacketType0(RingBuffer* reader, uint32_t packet) {
+@@ -650,6 +1058,13 @@ bool CommandProcessor::ExecutePacketType0(RingBuffer* reader, uint32_t packet) {
  
    uint32_t base_index = (packet & 0x7FFF);
    uint32_t write_one_reg = (packet >> 15) & 0x1;
@@ -4015,7 +4057,7 @@ index ce08d19..17d10c7 100644
    for (uint32_t m = 0; m < count; m++) {
      uint32_t reg_data = reader->ReadAndSwap<uint32_t>();
      uint32_t target_index = write_one_reg ? base_index : base_index + m;
-@@ -743,21 +1138,26 @@ bool CommandProcessor::ExecutePacketType3(RingBuffer* reader, uint32_t packet) {
+@@ -743,21 +1158,26 @@ bool CommandProcessor::ExecutePacketType3(RingBuffer* reader, uint32_t packet) {
        break;
      case PM4_MEM_WRITE:
        result = ExecutePacketType3_MEM_WRITE(reader, packet, count);
@@ -4042,7 +4084,7 @@ index ce08d19..17d10c7 100644
        break;
      case PM4_DRAW_INDX:
        result = ExecutePacketType3_DRAW_INDX(reader, packet, count);
-@@ -932,11 +1332,46 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
+@@ -932,11 +1352,46 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
    uint32_t frontbuffer_ptr = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_width = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_height = reader->ReadAndSwap<uint32_t>();
@@ -4090,7 +4132,7 @@ index ce08d19..17d10c7 100644
    return true;
  }
  
-@@ -974,7 +1409,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -974,7 +1429,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
                  : register_file_->values[poll_reg_addr];
  
    bool matched = false;
@@ -4115,7 +4157,7 @@ index ce08d19..17d10c7 100644
      uint32_t value = value_ref;
      if (is_memory) {
        trace_writer_.WriteMemoryRead(CpuToGpu(poll_reg_addr & ~uint32_t(0x3)),
-@@ -1013,16 +1465,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1013,16 +1485,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
          matched = true;
          break;
      }
@@ -4147,7 +4189,7 @@ index ce08d19..17d10c7 100644
          xe::threading::SyncMemory();
          ReturnFromWait();
  
-@@ -1035,6 +1502,17 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1035,6 +1522,22 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
        }
      }
    } while (!matched);
@@ -4156,6 +4198,11 @@ index ce08d19..17d10c7 100644
 +    ShCpFlipWait(true);
 +  }
 +  if (nd_wait_loops > 1) {
++    nd_cp_ns[nd_flip_wait ? 2 : 3].fetch_add(
++        uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                     std::chrono::steady_clock::now() - nd_wait_start)
++                     .count()),
++        std::memory_order_relaxed);
 +    ShNoteWait(is_memory, wait_info, poll_reg_addr, ref, mask,
 +                uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
 +                             std::chrono::steady_clock::now() - nd_wait_start)
@@ -4165,7 +4212,7 @@ index ce08d19..17d10c7 100644
  
    return true;
  }
-@@ -1271,7 +1749,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
+@@ -1271,7 +1774,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
      // Older versions of D3D also checks for ZFail (4D5307D5).
      bool is_end_via_z_fail = pSampleCounts->ZFail_A == kQueryFinished &&
                               pSampleCounts->ZFail_B == kQueryFinished;
@@ -4193,7 +4240,7 @@ index ce08d19..17d10c7 100644
      if (is_end_via_z_pass || is_end_via_z_fail) {
        pSampleCounts->ZPass_A = fake_sample_count;
        pSampleCounts->Total_A = fake_sample_count;
-@@ -1455,10 +1953,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
+@@ -1455,10 +1978,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
        reader->AdvanceRead((count - 1) * sizeof(uint32_t));
        return true;
    }
@@ -4208,7 +4255,7 @@ index ce08d19..17d10c7 100644
    return true;
  }
  
-@@ -1467,10 +1969,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
+@@ -1467,10 +1994,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
                                                          uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -4223,7 +4270,7 @@ index ce08d19..17d10c7 100644
    return true;
  }
  
-@@ -1506,11 +2012,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
+@@ -1506,11 +2037,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
        return true;
    }
    trace_writer_.WriteMemoryRead(CpuToGpu(address), size_dwords * 4);
@@ -4244,7 +4291,7 @@ index ce08d19..17d10c7 100644
    return true;
  }
  
-@@ -1518,10 +2033,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
+@@ -1518,10 +2058,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
      RingBuffer* reader, uint32_t packet, uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -4442,7 +4489,7 @@ index ffc8eef..d42680f 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7..5a21d49 100644
+index 0ec70a7..b602b26 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -5275,7 +5322,25 @@ index 0ec70a7..5a21d49 100644
    if (cvars::d3d12_readback_resolve &&
        !texture_cache_->IsDrawResolutionScaled() && written_length) {
      // Read the resolved data on the CPU.
-@@ -2663,6 +3312,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2561,7 +3210,17 @@ void D3D12CommandProcessor::CheckSubmissionCompletion(
+     await_submission = GetCurrentSubmission() - 1;
+   }
+ 
++#if XE_WET_RUNTIME
++  auto nd_await_start = std::chrono::steady_clock::now();
++#endif
+   completion_timeline_->AwaitSubmissionAndUpdateCompleted(await_submission);
++#if XE_WET_RUNTIME
++  nd_cp_ns[4].fetch_add(
++      uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
++                   std::chrono::steady_clock::now() - nd_await_start)
++                   .count()),
++      std::memory_order_relaxed);
++#endif
+ 
+   const uint64_t completed_submission = GetCompletedSubmission();
+ 
+@@ -2663,6 +3322,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
        }
        frame_completed_ = frame;
      }
@@ -5297,7 +5362,7 @@ index 0ec70a7..5a21d49 100644
    }
  
    if (!submission_open_) {
-@@ -2672,6 +3336,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2672,6 +3346,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
      // end of the submission (when async pipeline creation requests are
      // fulfilled).
      deferred_command_list_.Reset();
@@ -5310,7 +5375,7 @@ index 0ec70a7..5a21d49 100644
  
      // Reset cached state of the command list.
      ff_viewport_update_needed_ = true;
-@@ -2790,6 +3460,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2790,6 +3470,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
      // destroyed between frames.
      SubmitBarriers();
  
@@ -5335,7 +5400,7 @@ index 0ec70a7..5a21d49 100644
      // TODO(Triang3l): Error checking.
  
      ID3D12CommandQueue* direct_queue = provider.GetDirectQueue();
-@@ -2840,6 +3528,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2840,6 +3538,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
        pix_capturing_ = false;
      }
      frame_open_ = false;
@@ -5361,7 +5426,7 @@ index 0ec70a7..5a21d49 100644
      // Submission already closed now, so minus 1.
      closed_frame_submissions_[(frame_current_++) % kQueueFrames] =
          GetCurrentSubmission() - 1;
-@@ -2882,6 +3589,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2882,6 +3599,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
    return true;
  }
  
@@ -5507,7 +5572,7 @@ index 0ec70a7..5a21d49 100644
  bool D3D12CommandProcessor::CanEndSubmissionImmediately() const {
    return !submission_open_ || !pipeline_cache_->IsCreatingPipelines();
  }
-@@ -3302,7 +4148,8 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
+@@ -3302,7 +4158,8 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
              xenos::ColorRenderTargetFormat::k_16_16_16_16) {
        if (render_target_cache_->GetPath() ==
                RenderTargetCache::Path::kHostRenderTargets &&
@@ -5517,7 +5582,7 @@ index 0ec70a7..5a21d49 100644
          // Remap from -32...32 to -1...1 by dividing the output values by 32,
          // losing blending correctness, but getting the full range.
          color_exp_bias -= 5;
-@@ -4311,6 +5158,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
+@@ -4311,6 +5168,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
    return true;
  }
  
@@ -5693,7 +5758,7 @@ index 0ec70a7..5a21d49 100644
  ID3D12Resource* D3D12CommandProcessor::RequestReadbackBuffer(uint32_t size) {
    if (size == 0) {
      return nullptr;
-@@ -4359,6 +5375,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
+@@ -4359,6 +5385,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
    device->CreateShaderResourceView(gamma_ramp_buffer_.Get(), &desc, handle);
  }
  
@@ -24030,7 +24095,7 @@ index 64ee66b..3338618 100644
  
    // - Endian swap the words.
 diff --git a/src/xenia/gpu/graphics_system.cc b/src/xenia/gpu/graphics_system.cc
-index aa96166..f4ec09f 100644
+index aa96166..1f125af 100644
 --- a/src/xenia/gpu/graphics_system.cc
 +++ b/src/xenia/gpu/graphics_system.cc
 @@ -9,6 +9,12 @@
@@ -24056,7 +24121,7 @@ index aa96166..f4ec09f 100644
  #include "xenia/gpu/gpu_flags.h"
  #include "xenia/ui/graphics_provider.h"
  #include "xenia/ui/window.h"
-@@ -36,6 +45,56 @@ DEFINE_bool(
+@@ -36,6 +45,57 @@ DEFINE_bool(
  namespace xe {
  namespace gpu {
  
@@ -24066,6 +24131,7 @@ index aa96166..f4ec09f 100644
 +std::atomic<uint32_t> nd_early_vblanks{0};
 +std::atomic<uint64_t> nd_gpu_time_us[8] = {};
 +std::atomic<uint64_t> nd_gpu_frames{0};
++std::atomic<uint64_t> nd_cp_ns[5] = {};
 +namespace {
 +std::mutex nd_vblank_mutex;
 +std::condition_variable nd_vblank_cv;
@@ -24113,7 +24179,7 @@ index aa96166..f4ec09f 100644
  // Nvidia Optimus/AMD PowerXpress support.
  // These exports force the process to trigger the discrete GPU in multi-GPU
  // systems.
-@@ -98,6 +157,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
+@@ -98,6 +158,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
    vsync_worker_running_ = true;
    vsync_worker_thread_ = kernel::object_ref<kernel::XHostThread>(
        new kernel::XHostThread(kernel_state_, 128 * 1024, 0, [this]() {
@@ -24190,10 +24256,10 @@ index aa96166..f4ec09f 100644
          uint64_t last_frame_time = Clock::QueryGuestTickCount();
          while (vsync_worker_running_) {
 diff --git a/src/xenia/gpu/graphics_system.h b/src/xenia/gpu/graphics_system.h
-index 8994b20..33ac7ba 100644
+index 8994b20..3a742d1 100644
 --- a/src/xenia/gpu/graphics_system.h
 +++ b/src/xenia/gpu/graphics_system.h
-@@ -34,6 +34,23 @@ class Emulator;
+@@ -34,6 +34,27 @@ class Emulator;
  namespace xe {
  namespace gpu {
  
@@ -24204,6 +24270,10 @@ index 8994b20..33ac7ba 100644
 +// instead of waiting for the next one (which halved 60 FPS to 30 on slower
 +// PCs). The command processor reports its post-swap waits.
 +extern std::atomic<bool> nd_adaptive_vblank;
++// Command thread time (ns): 0 waiting for the title's commands, 1 executing
++// them (includes 2-4), 2 flip WAIT_REG_MEM (vblank), 3 other WAIT_REG_MEMs,
++// 4 waiting for the host GPU (submission fences).
++extern std::atomic<uint64_t> nd_cp_ns[5];
 +extern std::atomic<uint32_t> nd_early_vblanks;  // released early so far
 +// GPU time of measured frames, in microseconds per kind of work (draws, render
 +// target copies, resolves, texture loads, uploads, swap / post-processing, idle

@@ -287,7 +287,10 @@ namespace nd::profiler
                     t.cpu100ns = ((uint64_t(k.dwHighDateTime) << 32) | k.dwLowDateTime) +
                                  ((uint64_t(u.dwHighDateTime) << 32) | u.dwLowDateTime);
                     PWSTR desc = nullptr;
-                    if (getDesc && SUCCEEDED(getDesc(h, &desc)) && desc)
+                    std::string guest = GuestThreadNameForHostTid(te.th32ThreadID);
+                    if (!guest.empty())
+                        t.name = "guest " + guest;
+                    else if (getDesc && SUCCEEDED(getDesc(h, &desc)) && desc)
                     {
                         char buf[128];
                         WideCharToMultiByte(CP_UTF8, 0, desc, -1, buf, sizeof(buf), nullptr, nullptr);
