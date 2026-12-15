@@ -21,7 +21,7 @@ namespace nd::renderer
     uint32_t EarlyVblanks() { return 0; }
     bool CommandThreadTimes(uint64_t ns[5]) { for (int i = 0; i < 5; i++) ns[i] = 0; return false; }
     bool UiVblankStats(uint64_t& w, uint64_t& f, uint64_t& n, uint64_t& l) { w = f = n = l = 0; return false; }
-    bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions) { draws = submissions = 0; for (int i = 0; i < 12; i++) ms[i] = 0; return false; }
+    bool CommandThreadParts(double ms[20], uint64_t& draws, uint64_t& submissions, uint64_t& packets) { draws = submissions = packets = 0; for (int i = 0; i < 20; i++) ms[i] = 0; return false; }
     bool GpuTimes(uint64_t*, uint64_t& frames) { frames = 0; return false; }
     bool VideoMemory(uint64_t&, uint64_t&) { return false; }
     void SetResolutionScale(uint32_t) {}

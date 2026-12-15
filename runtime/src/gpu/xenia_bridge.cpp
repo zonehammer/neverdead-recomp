@@ -2579,20 +2579,21 @@ namespace nd::renderer
         return true;
     }
 
-    bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions)
+    bool CommandThreadParts(double ms[20], uint64_t& draws, uint64_t& submissions, uint64_t& packets)
     {
 #if ND_HAVE_D3D12
-        namespace d = xe::gpu::d3d12;
-        static_assert(d::kNdCpPartCount == 12, "CommandThreadParts: 12 parts");
+        namespace d = xe::gpu;
+        static_assert(d::kNdCpPartCount == 20, "CommandThreadParts: 20 parts");
         double perMs = d::NdTscPerNs() * 1e6;
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 20; i++)
             ms[i] = double(d::nd_cp_part[i].load(std::memory_order_relaxed)) / perMs;
         draws = d::nd_cp_draw_calls.load(std::memory_order_relaxed);
         submissions = d::nd_cp_submissions.load(std::memory_order_relaxed);
+        packets = d::nd_cp_packets.load(std::memory_order_relaxed);
         return true;
 #else
-        draws = submissions = 0;
-        for (int i = 0; i < 12; i++)
+        draws = submissions = packets = 0;
+        for (int i = 0; i < 20; i++)
             ms[i] = 0;
         return false;
 #endif

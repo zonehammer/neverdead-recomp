@@ -50,9 +50,9 @@ namespace nd::renderer
     bool CommandThreadTimes(uint64_t ns[5]);
     // The presenter's UI vblank thread: waits, failed waits, ns waiting, loops (cumulative).
     bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops);
-    // The translation time split into 12 parts (ms, cumulative; see
-    // NdCpPart in d3d12_command_processor.h), draws and submissions so far.
-    bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions);
+    // The translation time split into 20 parts (ms, cumulative; see NdCpPart in
+    // xenia/gpu/nd_cp_profile.h), draws, submissions and packets so far.
+    bool CommandThreadParts(double ms[20], uint64_t& draws, uint64_t& submissions, uint64_t& packets);
     // Copy render-to-texture results back into guest memory (Fracture kit recolouring).
     void SetResolveReadback(bool on);
     // GPU time so far in microseconds per kind of work (draws, render target
