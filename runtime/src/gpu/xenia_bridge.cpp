@@ -1526,7 +1526,7 @@ namespace
                          "xenia_gpu.log every 10 s. Costs a little speed; off at every start."))
             {
                 xe::gpu::d3d12::D3D12CommandProcessor::nd_work_logging_ = workLog;
-                renderer_host::Log(workLog ? "GPU work log: on (xenia_gpu.log)" : "GPU work log: off");
+                nd::renderer_host::Log(workLog ? "GPU work log: on (xenia_gpu.log)" : "GPU work log: off");
             }
 #endif
 #if !(GAME_FNC || GAME_DS || GAME_FR || GAME_ND)
