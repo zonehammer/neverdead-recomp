@@ -4442,7 +4442,7 @@ index ffc8eef..d42680f 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7..c6afb39 100644
+index 0ec70a7..5a21d49 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -4965,7 +4965,7 @@ index 0ec70a7..c6afb39 100644
        return true;
      }
    }
-@@ -2070,8 +2462,109 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2070,8 +2462,96 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
    }
    if (!primitive_processing_result.host_draw_vertex_count) {
      // Nothing to draw.
@@ -4999,19 +4999,6 @@ index 0ec70a7..c6afb39 100644
 +      nd_hide_borders.load(std::memory_order_relaxed)) {
      return true;
    }
-+  // F1 performance test: no shadows. The shadow maps are drawn depth only
-+  // (colour mask 0, depth test and write) into a 560-pixel-pitch 1x target;
-+  // those draws are dropped, so the maps keep whatever they were cleared to.
-+  if (nd_no_shadows.load(std::memory_order_relaxed) &&
-+      regs.values[XE_GPU_REG_RB_COLOR_MASK] == 0) {
-+    auto nd_si = regs.Get<reg::RB_SURFACE_INFO>();
-+    auto nd_dc = regs.Get<reg::RB_DEPTHCONTROL>();
-+    if (nd_si.surface_pitch == 560 &&
-+        nd_si.msaa_samples == xenos::MsaaSamples::k1X && nd_dc.z_enable &&
-+        nd_dc.z_write_enable) {
-+      return true;
-+    }
-+  }
 +  // Film grain: scale the grain constant for this draw only (restored after,
 +  // through WriteRegister so the constant buffers see both changes).
 +  struct ShConstantRestore {
@@ -5075,7 +5062,28 @@ index 0ec70a7..c6afb39 100644
  
    reg::RB_DEPTHCONTROL normalized_depth_control =
        draw_util::GetNormalizedDepthControl(regs);
-@@ -2104,6 +2597,41 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2099,11 +2579,62 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+       pixel_shader ? draw_util::GetNormalizedColorMask(
+                          regs, pixel_shader->writes_color_targets())
+                    : 0;
++#if XE_WET_RUNTIME
++  // F1 performance test: no shadows. The shadow maps are drawn depth only (no
++  // colour written, depth test and write) into a 560-pixel-pitch 1x target;
++  // those draws are dropped, so the maps keep whatever they were cleared to.
++  // Uses the normalized masks, as the work log does (the raw colour mask can
++  // be non-zero when the pixel shader writes no colour).
++  if (nd_no_shadows.load(std::memory_order_relaxed) &&
++      normalized_color_mask == 0 && normalized_depth_control.z_enable &&
++      normalized_depth_control.z_write_enable) {
++    auto nd_si = regs.Get<reg::RB_SURFACE_INFO>();
++    if (nd_si.surface_pitch == 560 &&
++        nd_si.msaa_samples == xenos::MsaaSamples::k1X) {
++      return true;
++    }
++  }
++#endif
+   if (!render_target_cache_->Update(is_rasterization_done,
+                                     normalized_depth_control,
                                      normalized_color_mask, *vertex_shader)) {
      return false;
    }
@@ -5117,7 +5125,7 @@ index 0ec70a7..c6afb39 100644
  
    // Create the pipeline (for this, need the actually used render target formats
    // from the render target cache), translating the shaders - doing this now to
-@@ -2161,6 +2689,20 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2161,6 +2692,20 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
    uint32_t draw_resolution_scale_x = texture_cache_->draw_resolution_scale_x();
    uint32_t draw_resolution_scale_y = texture_cache_->draw_resolution_scale_y();
    draw_util::ViewportInfo viewport_info;
@@ -5138,7 +5146,7 @@ index 0ec70a7..c6afb39 100644
    draw_util::GetHostViewportInfo(
        regs, draw_resolution_scale_x, draw_resolution_scale_y, true,
        D3D12_VIEWPORT_BOUNDS_MAX, D3D12_VIEWPORT_BOUNDS_MAX, false,
-@@ -2169,6 +2711,14 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2169,6 +2714,14 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
            render_target_cache_->depth_float24_convert_in_pixel_shader(),
        host_render_targets_used, pixel_shader && pixel_shader->writes_depth(),
        viewport_info);
@@ -5153,7 +5161,7 @@ index 0ec70a7..c6afb39 100644
    draw_util::Scissor scissor;
    draw_util::GetScissor(regs, scissor);
    scissor.offset[0] *= draw_resolution_scale_x;
-@@ -2467,6 +3017,11 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
+@@ -2467,6 +3020,11 @@ bool D3D12CommandProcessor::IssueDraw(xenos::PrimitiveType primitive_type,
      }
    }
  
@@ -5165,7 +5173,7 @@ index 0ec70a7..c6afb39 100644
    return true;
  }
  
-@@ -2500,10 +3055,101 @@ bool D3D12CommandProcessor::IssueCopy() {
+@@ -2500,10 +3058,101 @@ bool D3D12CommandProcessor::IssueCopy() {
      return false;
    }
    uint32_t written_address, written_length;
@@ -5267,7 +5275,7 @@ index 0ec70a7..c6afb39 100644
    if (cvars::d3d12_readback_resolve &&
        !texture_cache_->IsDrawResolutionScaled() && written_length) {
      // Read the resolved data on the CPU.
-@@ -2663,6 +3309,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2663,6 +3312,21 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
        }
        frame_completed_ = frame;
      }
@@ -5289,7 +5297,7 @@ index 0ec70a7..c6afb39 100644
    }
  
    if (!submission_open_) {
-@@ -2672,6 +3333,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
+@@ -2672,6 +3336,12 @@ bool D3D12CommandProcessor::BeginSubmission(bool is_guest_command) {
      // end of the submission (when async pipeline creation requests are
      // fulfilled).
      deferred_command_list_.Reset();
@@ -5302,7 +5310,7 @@ index 0ec70a7..c6afb39 100644
  
      // Reset cached state of the command list.
      ff_viewport_update_needed_ = true;
-@@ -2790,6 +3457,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2790,6 +3460,24 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
      // destroyed between frames.
      SubmitBarriers();
  
@@ -5327,7 +5335,7 @@ index 0ec70a7..c6afb39 100644
      // TODO(Triang3l): Error checking.
  
      ID3D12CommandQueue* direct_queue = provider.GetDirectQueue();
-@@ -2840,6 +3525,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2840,6 +3528,25 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
        pix_capturing_ = false;
      }
      frame_open_ = false;
@@ -5353,7 +5361,7 @@ index 0ec70a7..c6afb39 100644
      // Submission already closed now, so minus 1.
      closed_frame_submissions_[(frame_current_++) % kQueueFrames] =
          GetCurrentSubmission() - 1;
-@@ -2882,6 +3586,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
+@@ -2882,6 +3589,145 @@ bool D3D12CommandProcessor::EndSubmission(bool is_swap) {
    return true;
  }
  
@@ -5499,7 +5507,7 @@ index 0ec70a7..c6afb39 100644
  bool D3D12CommandProcessor::CanEndSubmissionImmediately() const {
    return !submission_open_ || !pipeline_cache_->IsCreatingPipelines();
  }
-@@ -3302,7 +4145,8 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
+@@ -3302,7 +4148,8 @@ void D3D12CommandProcessor::UpdateSystemConstantValues(
              xenos::ColorRenderTargetFormat::k_16_16_16_16) {
        if (render_target_cache_->GetPath() ==
                RenderTargetCache::Path::kHostRenderTargets &&
@@ -5509,7 +5517,7 @@ index 0ec70a7..c6afb39 100644
          // Remap from -32...32 to -1...1 by dividing the output values by 32,
          // losing blending correctness, but getting the full range.
          color_exp_bias -= 5;
-@@ -4311,6 +5155,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
+@@ -4311,6 +5158,175 @@ bool D3D12CommandProcessor::UpdateBindings(const D3D12Shader* vertex_shader,
    return true;
  }
  
@@ -5685,7 +5693,7 @@ index 0ec70a7..c6afb39 100644
  ID3D12Resource* D3D12CommandProcessor::RequestReadbackBuffer(uint32_t size) {
    if (size == 0) {
      return nullptr;
-@@ -4359,6 +5372,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
+@@ -4359,6 +5375,615 @@ void D3D12CommandProcessor::WriteGammaRampSRV(
    device->CreateShaderResourceView(gamma_ramp_buffer_.Get(), &desc, handle);
  }
  
