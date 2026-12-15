@@ -67,6 +67,7 @@ namespace nd
 #include "xenia/gpu/vulkan/vulkan_graphics_system.h"
 #if ND_HAVE_D3D12
 #include "xenia/gpu/d3d12/d3d12_graphics_system.h"
+#include "xenia/gpu/d3d12/d3d12_command_processor.h"
 #include "xenia/gpu/d3d12/pipeline_cache.h"
 #include "xenia/gpu/d3d12/nd_colour.h"
 #include "xenia/gpu/d3d12/nd_readback.h"
@@ -1514,6 +1515,19 @@ namespace
             if (RowCheck("ROV render path (restart)", &rov,
                          "Emulates the console's video memory without render target copies. Can be faster or slower: compare FPS. Needs a restart."))
                 nd::options::SetRov(rov);
+#endif
+#if GAME_ND && ND_HAVE_D3D12
+            // Diagnostic (off at every start): every 600 frames, xenia_gpu.log gets
+            // what the GPU's emulation work is - texture loads, resolves and render
+            // target copies by name - plus one frame's work in order.
+            bool workLog = xe::gpu::d3d12::D3D12CommandProcessor::nd_work_logging_;
+            if (RowCheck("Log GPU work (diagnostic)", &workLog,
+                         "Writes what the GPU spends its time on (texture loads, resolves, render target copies) to "
+                         "xenia_gpu.log every 10 s. Costs a little speed; off at every start."))
+            {
+                xe::gpu::d3d12::D3D12CommandProcessor::nd_work_logging_ = workLog;
+                renderer_host::Log(workLog ? "GPU work log: on (xenia_gpu.log)" : "GPU work log: off");
+            }
 #endif
 #if !(GAME_FNC || GAME_DS || GAME_FR || GAME_ND)
             // Fracture: always off (options.cpp - fighter flicker).

@@ -4786,7 +4786,7 @@ index 0ec70a7d1..d67e9ce80 100644
 +// exactly the same values to the same samples, with no copies.
 +// ND_NO_4X_FILL_REDIRECT=1 turns it off.
 +const bool nd_redirect_4x_fill = !std::getenv("ND_NO_4X_FILL_REDIRECT");
-+const bool D3D12CommandProcessor::nd_work_logging_ =
++bool D3D12CommandProcessor::nd_work_logging_ =
 +    std::getenv("ND_GPU_WORK_LOG") != nullptr;
 +
 +const char* D3D12CommandProcessor::ShRedirect4xFillBlocker(
@@ -6315,7 +6315,7 @@ index 88bdcb438..224101c29 100644
 +  // The breakdown above costs CPU time (a string per draw), so it's only kept
 +  // with ND_GPU_WORK_LOG=1.
 +  static bool ShWorkLogging() { return nd_work_logging_; }
-+  static const bool nd_work_logging_;
++  static bool nd_work_logging_;   // F1: Log GPU work
 +  class ShGpuScope {
 +   public:
 +    ShGpuScope(D3D12CommandProcessor& cp, uint8_t cat, bool enabled = true)
