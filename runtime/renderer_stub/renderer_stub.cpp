@@ -20,6 +20,7 @@ namespace nd::renderer
     void SetResolveReadback(bool) {}
     uint32_t EarlyVblanks() { return 0; }
     bool CommandThreadTimes(uint64_t ns[5]) { for (int i = 0; i < 5; i++) ns[i] = 0; return false; }
+    bool TextureStats(uint64_t v[9], std::string& report) { for (int i = 0; i < 9; i++) v[i] = 0; report.clear(); return false; }
     void SetUiVblankTest(bool) {}
     bool UiVblankTest() { return false; }
     void SetUiVblankSleep(bool) {}

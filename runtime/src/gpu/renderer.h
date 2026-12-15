@@ -52,6 +52,11 @@ namespace nd::renderer
     bool UiVblankStats(uint64_t& waits, uint64_t& fails, uint64_t& waitNs, uint64_t& loops);
     // A/B test (F1): the UI vblank thread sleeps on a 60 Hz timer instead of
     // the driver's vblank wait. The test alternates the two every 20 s.
+    // Texture loads vs resolves (totals since start): loads, loads over memory
+    // resolved in the same frame, repeat loads of memory already loaded that
+    // frame, bytes, bytes after resolves, resolves, resolve bytes, resolves
+    // read back in the same frame, frames. report = top textures (multi-line).
+    bool TextureStats(uint64_t v[9], std::string& report);
     void SetUiVblankTest(bool on);
     bool UiVblankTest();
     void SetUiVblankSleep(bool on);

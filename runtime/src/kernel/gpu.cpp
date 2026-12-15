@@ -1008,6 +1008,38 @@ static void NotePerformance()
                 }
             }
             {
+                // Texture loads vs resolves (where the post-processing round trips go).
+                static uint64_t tB[9] = {};
+                static std::string lastReport;
+                uint64_t t[9];
+                std::string report;
+                if (nd::renderer::TextureStats(t, report) && t[8] > tB[8])
+                {
+                    double fr = double(t[8] - tB[8]);
+                    auto d = [&](int i) { return double(t[i] - tB[i]) / fr; };
+                    Log("   Textures per frame: %.1f loads (%.1f over memory resolved this frame, %.1f repeats of memory "
+                        "already loaded this frame), %.0f KB (%.0f KB after resolves); %.1f resolves, %.0f KB, %.1f read "
+                        "back as textures in the same frame",
+                        d(0), d(1), d(2), d(3) / 1024, d(4) / 1024, d(5), d(6) / 1024, d(7));
+                    for (int i = 0; i < 9; i++)
+                        tB[i] = t[i];
+                    if (!report.empty() && report != lastReport)
+                    {
+                        lastReport = report;
+                        Log("   Most loaded textures (last 600 frames):");
+                        size_t pos = 0;
+                        while (pos < report.size())
+                        {
+                            size_t nl = report.find('\n', pos);
+                            if (nl == std::string::npos)
+                                nl = report.size();
+                            Log("      %s", report.substr(pos, nl - pos).c_str());
+                            pos = nl + 1;
+                        }
+                    }
+                }
+            }
+            {
                 // Write traps per second (Proton: each one is a slow exception).
                 static uint64_t faultsBefore = 0, protectsBefore = 0, invalBefore = 0;
                 uint64_t faults, protects, checks, inval, cooled;

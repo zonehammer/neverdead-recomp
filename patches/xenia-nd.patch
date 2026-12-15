@@ -24465,10 +24465,10 @@ index 8994b20..3a742d1 100644
  class GraphicsSystem {
 diff --git a/src/xenia/gpu/nd_cp_profile.h b/src/xenia/gpu/nd_cp_profile.h
 new file mode 100644
-index 0000000..c108b04
+index 0000000..42cad5e
 --- /dev/null
 +++ b/src/xenia/gpu/nd_cp_profile.h
-@@ -0,0 +1,104 @@
+@@ -0,0 +1,120 @@
 +// NeverDead diagnostics: where the GPU command thread's translation time goes.
 +// TSC-timed scopes, written only by the command thread. A scope started inside
 +// another pauses the outer one, so each part counts only its own time.
@@ -24479,6 +24479,8 @@ index 0000000..c108b04
 +#include <atomic>
 +#include <chrono>
 +#include <cstdint>
++#include <mutex>
++#include <string>
 +#if defined(_MSC_VER)
 +#include <intrin.h>
 +#else
@@ -24517,6 +24519,20 @@ index 0000000..c108b04
 +inline std::atomic<uint64_t> nd_cp_draw_calls{0};
 +inline std::atomic<uint64_t> nd_cp_submissions{0};
 +inline std::atomic<uint64_t> nd_cp_packets{0};
++
++// Texture loads vs resolves (texture_cache.cc): totals since start.
++inline std::atomic<uint64_t> nd_tex_loads{0};           // base levels loaded
++inline std::atomic<uint64_t> nd_tex_loads_resolved{0};  // ... over memory resolved this frame
++inline std::atomic<uint64_t> nd_tex_loads_repeat{0};    // ... of memory already loaded this frame
++inline std::atomic<uint64_t> nd_tex_load_bytes{0};
++inline std::atomic<uint64_t> nd_tex_load_bytes_resolved{0};
++inline std::atomic<uint64_t> nd_resolves{0};
++inline std::atomic<uint64_t> nd_resolve_bytes{0};
++inline std::atomic<uint64_t> nd_resolves_read_back{0};  // resolves a texture load read in the same frame
++inline std::atomic<uint64_t> nd_tex_frames{0};
++// Top loaded textures over the last 600 frames (one line each).
++inline std::mutex nd_tex_report_mutex;
++inline std::string nd_tex_report;
 +
 +// TSC rate, calibrated against steady_clock since program start.
 +inline const uint64_t nd_cp_tsc0 = __rdtsc();
@@ -24980,7 +24996,7 @@ index e0fd844..15115f8 100644
                                    builder_->makeUintConstant(6)));
          {
 diff --git a/src/xenia/gpu/texture_cache.cc b/src/xenia/gpu/texture_cache.cc
-index 46820e2..54c7443 100644
+index 46820e2..3a6b91d 100644
 --- a/src/xenia/gpu/texture_cache.cc
 +++ b/src/xenia/gpu/texture_cache.cc
 @@ -11,7 +11,14 @@
@@ -24998,7 +25014,16 @@ index 46820e2..54c7443 100644
  
  #include "xenia/base/assert.h"
  #include "xenia/base/clock.h"
-@@ -73,6 +80,15 @@ DEFINE_uint32(
+@@ -24,6 +31,8 @@
+ #include "xenia/gpu/texture_info.h"
+ #include "xenia/gpu/texture_util.h"
+ #include "xenia/gpu/xenos.h"
++#include "xenia/gpu/nd_cp_profile.h"
++#include <map>
+ 
+ DEFINE_int32(
+     draw_resolution_scale_x, 1,
+@@ -73,6 +82,15 @@ DEFINE_uint32(
  namespace xe {
  namespace gpu {
  
@@ -25014,11 +25039,85 @@ index 46820e2..54c7443 100644
  const TextureCache::LoadShaderInfo
      TextureCache::load_shader_info_[kLoadShaderCount] = {
          {1, 4},   // k8bpb
-@@ -236,8 +252,33 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
+@@ -222,11 +240,69 @@ void TextureCache::BeginSubmission(uint64_t new_submission_index) {
+   current_submission_time_ = xe::Clock::QueryHostUptimeMillis();
+ }
+ 
++#if XE_WET_RUNTIME
++// Diagnostics (command thread only): resolves and texture loads per frame.
++namespace {
++struct NdResolved {
++  uint32_t lo, hi;
++  bool read;
++};
++std::vector<NdResolved> nd_frame_resolved;
++std::unordered_map<uint32_t, uint32_t> nd_frame_page_loads;
++struct NdTexAgg {
++  uint32_t loads = 0, from_resolve = 0, repeats = 0;
++  uint64_t bytes = 0;
++};
++std::map<uint64_t, NdTexAgg> nd_tex_agg;
++void NdAdd(std::atomic<uint64_t>& a, uint64_t v) {
++  a.store(a.load(std::memory_order_relaxed) + v, std::memory_order_relaxed);
++}
++}  // namespace
++#endif
++
+ void TextureCache::BeginFrame() {
+   // In case there was a failure to create something in the previous frame, make
+   // sure bindings are reset so a new attempt will surely be made if the texture
+   // is requested again.
+   ResetTextureBindings();
++#if XE_WET_RUNTIME
++  uint64_t read_back = 0;
++  for (const NdResolved& r : nd_frame_resolved) {
++    read_back += r.read ? 1 : 0;
++  }
++  NdAdd(nd_resolves_read_back, read_back);
++  nd_frame_resolved.clear();
++  nd_frame_page_loads.clear();
++  uint64_t frames = nd_tex_frames.load(std::memory_order_relaxed) + 1;
++  nd_tex_frames.store(frames, std::memory_order_relaxed);
++  if (frames % 600 == 0 && !nd_tex_agg.empty()) {
++    std::vector<std::pair<uint64_t, NdTexAgg>> top(nd_tex_agg.begin(),
++                                                   nd_tex_agg.end());
++    std::sort(top.begin(), top.end(), [](const auto& a, const auto& b) {
++      return a.second.bytes > b.second.bytes;
++    });
++    std::string report;
++    char line[200];
++    for (size_t i = 0; i < top.size() && i < 10; ++i) {
++      uint64_t k = top[i].first;
++      const NdTexAgg& a = top[i].second;
++      std::snprintf(line, sizeof(line),
++                    "%spage %05X format %u %ux%u: %.2f loads/frame (%.0f%% "
++                    "after a resolve, %.2f repeats), %.0f KB/frame",
++                    i ? "\n" : "", uint32_t(k >> 32),
++                    uint32_t((k >> 26) & 63), uint32_t((k >> 13) & 0x1FFF) + 1,
++                    uint32_t(k & 0x1FFF) + 1, a.loads / 600.0,
++                    a.loads ? 100.0 * a.from_resolve / a.loads : 0.0,
++                    a.repeats / 600.0, a.bytes / 600.0 / 1024.0);
++      report += line;
++    }
++    {
++      std::lock_guard<std::mutex> lock(nd_tex_report_mutex);
++      nd_tex_report = report;
++    }
++    nd_tex_agg.clear();
++  }
++#endif
+ }
+ 
+ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
+@@ -236,8 +312,37 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
    }
    start_unscaled &= 0x1FFFFFFF;
    length_unscaled = std::min(length_unscaled, 0x20000000 - start_unscaled);
 +#if XE_WET_RUNTIME
++  nd_frame_resolved.push_back(
++      {start_unscaled, start_unscaled + length_unscaled, false});
++  NdAdd(nd_resolves, 1);
++  NdAdd(nd_resolve_bytes, length_unscaled);
 +  // WET diagnostics: resolves into the front buffers (first ones).
 +  for (uint32_t fb = 0; fb < 2; ++fb) {
 +    uint32_t fb_first = nd_front_buffer_first[fb].load(std::memory_order_relaxed);
@@ -25048,7 +25147,7 @@ index 46820e2..54c7443 100644
      uint32_t page_first = start_unscaled >> 12;
      uint32_t page_last = (start_unscaled + length_unscaled - 1) >> 12;
      uint32_t block_first = page_first >> 5;
-@@ -261,6 +302,28 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
+@@ -261,6 +366,28 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
    shared_memory().RangeWrittenByGpu(start_unscaled, length_unscaled);
  }
  
@@ -25077,7 +25176,7 @@ index 46820e2..54c7443 100644
  uint32_t TextureCache::GuestToHostSwizzle(uint32_t guest_swizzle,
                                            uint32_t host_format_swizzle) {
    uint32_t host_swizzle = 0;
-@@ -558,6 +621,55 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
+@@ -558,6 +685,55 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
               scaled_resolve_guest_layout.mips_total_extent_bytes))) {
        key.scaled_resolve = 1;
      }
@@ -25133,7 +25232,47 @@ index 46820e2..54c7443 100644
    }
  
    uint32_t host_width = key.GetWidth();
-@@ -675,6 +787,65 @@ bool TextureCache::LoadTextureData(Texture& texture) {
+@@ -617,6 +793,39 @@ bool TextureCache::LoadTextureData(Texture& texture) {
+   }
+ 
+   TextureKey texture_key = texture.key();
++#if XE_WET_RUNTIME
++  if (base_outdated) {
++    uint32_t lo = uint32_t(texture_key.base_page) << 12;
++    uint32_t size = texture.GetGuestBaseSize();
++    uint32_t hi = lo + size;
++    bool from_resolve = false;
++    for (NdResolved& r : nd_frame_resolved) {
++      if (r.lo < hi && lo < r.hi) {
++        from_resolve = true;
++        r.read = true;
++      }
++    }
++    bool repeat = ++nd_frame_page_loads[texture_key.base_page] > 1;
++    NdAdd(nd_tex_loads, 1);
++    NdAdd(nd_tex_load_bytes, size);
++    if (from_resolve) {
++      NdAdd(nd_tex_loads_resolved, 1);
++      NdAdd(nd_tex_load_bytes_resolved, size);
++    }
++    if (repeat) {
++      NdAdd(nd_tex_loads_repeat, 1);
++    }
++    uint64_t key = (uint64_t(texture_key.base_page) << 32) |
++                   (uint64_t(texture_key.format) << 26) |
++                   (uint64_t(texture_key.width_minus_1) << 13) |
++                   uint64_t(texture_key.height_minus_1);
++    NdTexAgg& agg = nd_tex_agg[key];
++    ++agg.loads;
++    agg.from_resolve += from_resolve ? 1 : 0;
++    agg.repeats += repeat ? 1 : 0;
++    agg.bytes += size;
++  }
++#endif
+ 
+   // Implementation may load multiple blocks at once via accesses of up to 128
+   // bits (R32G32B32A32_UINT), so aligning the size to this value to make sure
+@@ -675,6 +884,65 @@ bool TextureCache::LoadTextureData(Texture& texture) {
  
    texture.LogAction("Loaded");
  
@@ -25199,7 +25338,7 @@ index 46820e2..54c7443 100644
    return true;
  }
  
-@@ -867,6 +1038,59 @@ void TextureCache::ScaledResolveGlobalWatchCallback(
+@@ -867,6 +1135,59 @@ void TextureCache::ScaledResolveGlobalWatchCallback(
      // Resolves themselves do exactly the opposite of what this should do.
      return;
    }

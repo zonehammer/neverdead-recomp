@@ -2581,6 +2581,26 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    bool TextureStats(uint64_t v[9], std::string& report)
+    {
+#if ND_HAVE_D3D12
+        namespace g = xe::gpu;
+        std::atomic<uint64_t>* a[9] = { &g::nd_tex_loads, &g::nd_tex_loads_resolved, &g::nd_tex_loads_repeat,
+                                        &g::nd_tex_load_bytes, &g::nd_tex_load_bytes_resolved, &g::nd_resolves,
+                                        &g::nd_resolve_bytes, &g::nd_resolves_read_back, &g::nd_tex_frames };
+        for (int i = 0; i < 9; i++)
+            v[i] = a[i]->load(std::memory_order_relaxed);
+        std::lock_guard<std::mutex> lock(g::nd_tex_report_mutex);
+        report = g::nd_tex_report;
+        return true;
+#else
+        for (int i = 0; i < 9; i++)
+            v[i] = 0;
+        report.clear();
+        return false;
+#endif
+    }
+
     static std::atomic<bool> s_uiVblankTest{ false };
     void SetUiVblankTest(bool on) { s_uiVblankTest = on; }
     bool UiVblankTest() { return s_uiVblankTest.load(std::memory_order_relaxed); }
