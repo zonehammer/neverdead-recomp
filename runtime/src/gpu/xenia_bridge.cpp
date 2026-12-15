@@ -26,6 +26,7 @@ namespace nd
 #include "gpu_info.h"
 #include "photo.h"
 #include "music.h"
+#include "profiler.h"
 #include <map>
 #include <ctime>
 #define STB_IMAGE_STATIC
@@ -1527,6 +1528,27 @@ namespace
             {
                 xe::gpu::d3d12::D3D12CommandProcessor::nd_work_logging_ = workLog;
                 nd::renderer_host::Log(workLog ? "GPU work log: on (xenia_gpu.log)" : "GPU work log: off");
+            }
+            // Performance tests (not saved: back to normal at every start).
+            bool shadows = !xe::gpu::nd_no_shadows.load(std::memory_order_relaxed);
+            if (RowCheck("Shadows (test)", &shadows,
+                         "Off skips drawing the shadow maps (about a third of the draws): shows how much shadows cost. "
+                         "Objects may look flat or oddly shadowed while off. Back on at every start."))
+            {
+                xe::gpu::nd_no_shadows.store(!shadows, std::memory_order_relaxed);
+                nd::renderer_host::Log(shadows ? "Performance test: shadows on" : "Performance test: shadows off");
+            }
+            static bool profiling = false;
+            if (RowCheck("CPU profile, 20 s (test)", &profiling,
+                         "Records where every thread spends its time for 20 seconds, then writes profile.txt next "
+                         "to the game. Keep playing meanwhile."))
+            {
+                if (profiling)
+                {
+                    nd::profiler::Start(20.0);
+                    nd::renderer_host::Log("Performance test: CPU profile started (20 s, profile.txt)");
+                }
+                profiling = false;
             }
 #endif
 #if !(GAME_FNC || GAME_DS || GAME_FR || GAME_ND)
