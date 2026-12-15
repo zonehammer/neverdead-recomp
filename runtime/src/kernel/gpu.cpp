@@ -900,6 +900,20 @@ static void NotePerformance()
                 "targets %.2f + writing %.2f], texture loads %.2f, uploads %.2f, output %.2f), idle between "
                 "submissions %.2f",
                 busy, ms[0], ms[1], ms[2] + ms[7], ms[7], ms[2], ms[3], ms[4], ms[5], ms[6]);
+            {
+                // Write traps per second (Proton: each one is a slow exception).
+                static uint64_t faultsBefore = 0, protectsBefore = 0, invalBefore = 0;
+                uint64_t faults, protects, checks, inval, cooled;
+                uint32_t hot;
+                WatchStats(faults, protects);
+                HotWatchStats(hot, checks, inval, cooled);
+                Log("   Write traps: %.0f/s, protection changes %.0f/s, hot pages %u (%.0f invalidated/s)",
+                    double(faults - faultsBefore) / span, double(protects - protectsBefore) / span, hot,
+                    double(inval - invalBefore) / span);
+                faultsBefore = faults;
+                protectsBefore = protects;
+                invalBefore = inval;
+            }
             uint64_t vramUsed, vramBudget;
             if (nd::renderer::VideoMemory(vramUsed, vramBudget))
                 Log("   Video memory: %llu MB used of %llu MB available%s", (unsigned long long)vramUsed,

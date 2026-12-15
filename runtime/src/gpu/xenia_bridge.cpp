@@ -27,6 +27,7 @@ namespace nd
 #include "photo.h"
 #include "music.h"
 #include "profiler.h"
+namespace nd { void SetAdaptiveWatch(bool enabled); }
 #include <map>
 #include <ctime>
 #define STB_IMAGE_STATIC
@@ -1537,6 +1538,16 @@ namespace
             {
                 xe::gpu::nd_no_shadows.store(!shadows, std::memory_order_relaxed);
                 nd::renderer_host::Log(shadows ? "Performance test: shadows on" : "Performance test: shadows off");
+            }
+            static bool fewerTraps = false;
+            if (RowCheck("Fewer write traps (test)", &fewerTraps,
+                         "On stops trapping every write to memory the game rewrites each frame, and checks it once per "
+                         "GPU kick instead. Traps are slow under Proton, so this shows what they cost on the handheld. "
+                         "Models may glitch (stretch or turn see-through) while on. Off at every start."))
+            {
+                nd::SetAdaptiveWatch(fewerTraps);
+                nd::renderer_host::Log(fewerTraps ? "Performance test: fewer write traps on"
+                                                  : "Performance test: fewer write traps off");
             }
             static bool profiling = false;
             if (RowCheck("CPU profile, 20 s (test)", &profiling,
