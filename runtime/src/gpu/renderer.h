@@ -48,6 +48,9 @@ namespace nd::renderer
     // The GPU emulation's command thread, total ns: waiting for the title's
     // commands, executing them, flip waits, other waits, waiting for the GPU.
     bool CommandThreadTimes(uint64_t ns[5]);
+    // The translation time split into 12 parts (ms, cumulative; see
+    // NdCpPart in d3d12_command_processor.h), draws and submissions so far.
+    bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions);
     // Copy render-to-texture results back into guest memory (Fracture kit recolouring).
     void SetResolveReadback(bool on);
     // GPU time so far in microseconds per kind of work (draws, render target

@@ -260,6 +260,35 @@ namespace nd::profiler
         // thread is, from its CPU time over the period. Nothing is paused.
         struct ThreadTime { uint32_t tid; uint64_t cpu100ns; std::string name; };
 
+        // An unnamed thread's start address as "module+offset" (which DLL made it).
+        std::string StartModule(HANDLE thread)
+        {
+            using QueryFn = LONG(WINAPI*)(HANDLE, ULONG, PVOID, ULONG, PULONG);
+            static auto query = reinterpret_cast<QueryFn>(
+                GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtQueryInformationThread"));
+            void* start = nullptr;
+            if (!query || query(thread, 9 /* ThreadQuerySetWin32StartAddress */, &start, sizeof(start), nullptr) != 0 ||
+                !start)
+                return {};
+            HMODULE mod = nullptr;
+            char buf[160];
+            if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                                    static_cast<LPCWSTR>(start), &mod) || !mod)
+            {
+                std::snprintf(buf, sizeof(buf), "(no name; starts at %p, no module)", start);
+                return buf;
+            }
+            wchar_t path[MAX_PATH] = {};
+            GetModuleFileNameW(mod, path, MAX_PATH);
+            const wchar_t* base = wcsrchr(path, L'\\');
+            base = base ? base + 1 : path;
+            char name[96] = {};
+            WideCharToMultiByte(CP_UTF8, 0, base, -1, name, sizeof(name) - 1, nullptr, nullptr);
+            std::snprintf(buf, sizeof(buf), "(no name; starts in %s+0x%llX)", name,
+                          (unsigned long long)(reinterpret_cast<uintptr_t>(start) - reinterpret_cast<uintptr_t>(mod)));
+            return buf;
+        }
+
         std::vector<ThreadTime> ReadThreadTimes()
         {
             std::vector<ThreadTime> out;
@@ -276,7 +305,10 @@ namespace nd::profiler
             {
                 if (te.th32OwnerProcessID != pid)
                     continue;
-                HANDLE h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, te.th32ThreadID);
+                HANDLE h = OpenThread(THREAD_QUERY_INFORMATION | THREAD_QUERY_LIMITED_INFORMATION, FALSE,
+                                      te.th32ThreadID);
+                if (!h)
+                    h = OpenThread(THREAD_QUERY_LIMITED_INFORMATION, FALSE, te.th32ThreadID);
                 if (!h)
                     continue;
                 FILETIME c, e, k, u;
@@ -297,6 +329,8 @@ namespace nd::profiler
                         t.name = buf;
                         LocalFree(desc);
                     }
+                    if (t.name.empty())
+                        t.name = StartModule(h);
                     out.push_back(t);
                 }
                 ::CloseHandle(h);

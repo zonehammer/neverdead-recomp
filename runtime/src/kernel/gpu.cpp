@@ -915,6 +915,30 @@ static void NotePerformance()
                     Log("   GPU command thread per frame: %.2f ms waiting for the game's commands, %.2f ms "
                         "translating, %.2f ms waiting for vblank (flip), %.2f ms other waits, %.2f ms waiting for the GPU",
                         ms[0], ms[1] - ms[2] - ms[3] - ms[4], ms[2], ms[3], ms[4]);
+                    // The translating time split (D3D12).
+                    static double partBefore[12] = {};
+                    static uint64_t drawsBefore = 0, subsBefore = 0;
+                    double part[12];
+                    uint64_t draws, subs;
+                    if (nd::renderer::CommandThreadParts(part, draws, subs) && f > 0)
+                    {
+                        double p[12], sum = 0;
+                        for (int i = 0; i < 12; i++)
+                        {
+                            p[i] = (part[i] - partBefore[i]) / f;
+                            partBefore[i] = part[i];
+                            sum += p[i];
+                        }
+                        double translating = ms[1] - ms[2] - ms[3] - ms[4];
+                        Log("   Translating per frame: %.0f draws [setup %.2f, runtime hooks %.2f, render targets %.2f, "
+                            "pipelines %.2f, textures %.2f, constants/descriptors %.2f, vertex/shared memory %.2f, "
+                            "recording %.2f], resolves %.2f, %.1f submissions [replay into D3D12 %.2f, submit %.2f], "
+                            "present %.2f, other (packets, registers) %.2f ms",
+                            double(draws - drawsBefore) / f, p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8],
+                            double(subs - subsBefore) / f, p[9], p[10], p[11], translating - sum);
+                        drawsBefore = draws;
+                        subsBefore = subs;
+                    }
                 }
             }
             {

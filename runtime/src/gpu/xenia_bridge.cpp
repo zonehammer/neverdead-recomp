@@ -2570,6 +2570,25 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    bool CommandThreadParts(double ms[12], uint64_t& draws, uint64_t& submissions)
+    {
+#if ND_HAVE_D3D12
+        namespace d = xe::gpu::d3d12;
+        static_assert(d::kNdCpPartCount == 12, "CommandThreadParts: 12 parts");
+        double perMs = d::NdTscPerNs() * 1e6;
+        for (int i = 0; i < 12; i++)
+            ms[i] = double(d::nd_cp_part[i].load(std::memory_order_relaxed)) / perMs;
+        draws = d::nd_cp_draw_calls.load(std::memory_order_relaxed);
+        submissions = d::nd_cp_submissions.load(std::memory_order_relaxed);
+        return true;
+#else
+        draws = submissions = 0;
+        for (int i = 0; i < 12; i++)
+            ms[i] = 0;
+        return false;
+#endif
+    }
+
     bool CommandThreadTimes(uint64_t ns[5])
     {
         for (int i = 0; i < 5; i++)
