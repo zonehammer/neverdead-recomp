@@ -52,7 +52,8 @@ def run(cmd, **kw):
 def find_llvm_mingw():
     """Locate an unzipped llvm-mingw when clang++ isn't on PATH (Windows)."""
     import glob
-    roots = [os.environ.get("SystemDrive", "C:") + "\\", os.path.expanduser("~"),
+    roots = [os.path.join(os.path.dirname(REPO), "tools", "Clang"),    # Setup's download
+             os.environ.get("SystemDrive", "C:") + "\\", os.path.expanduser("~"),
              os.path.join(os.path.expanduser("~"), "Downloads"), os.path.join(os.path.expanduser("~"), "Desktop"),
              os.path.dirname(REPO), REPO]
     roots += [f"{d}:\\" for d in "CDEFGH"]
@@ -62,6 +63,81 @@ def find_llvm_mingw():
             if hits:
                 return os.path.dirname(hits[-1])
     return None
+
+
+def is_msvc_clang(cxx):
+    """Is this the official LLVM Clang, which borrows Visual Studio's libraries?"""
+    r = subprocess.run([cxx, "-dumpmachine"], capture_output=True, text=True)
+    return "msvc" in r.stdout
+
+
+def can_link(cxx):
+    """Can this compiler make a program? (The official LLVM can't without Visual Studio's C++ tools.)"""
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "test.cpp")
+        with open(src, "w") as f:
+            f.write("#include <windows.h>\n#include <string>\n"
+                    "int main() { return int(std::string(\"ok\").size() + GetTickCount() * 0); }\n")
+        r = subprocess.run([cxx, "-fuse-ld=lld", src, "-o", os.path.join(d, "test.exe")], capture_output=True)
+        return r.returncode == 0
+
+
+def download_llvm_mingw(dest):
+    """The latest llvm-mingw, unpacked into dest. Returns its bin folder."""
+    import json
+    import re
+    import urllib.request
+    import zipfile
+    api = "https://api.github.com/repos/mstorsjo/llvm-mingw/releases/latest"
+    tmp = dest + ".part"
+    archive = dest + ".zip"
+    try:
+        with urllib.request.urlopen(urllib.request.Request(api, headers={"User-Agent": "build.py"}), timeout=60) as r:
+            assets = json.load(r)["assets"]
+        url = next(a["browser_download_url"] for a in assets
+                   if re.fullmatch(r"llvm-mingw-[0-9]+-ucrt-x86_64\.zip", a["name"]))
+        print(f"   downloading {url}", flush=True)
+        with urllib.request.urlopen(url, timeout=60) as r, open(archive, "wb") as f:
+            shutil.copyfileobj(r, f, 1 << 20)
+        print("   unpacking", flush=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(tmp)
+        shutil.rmtree(dest, ignore_errors=True)
+        os.rename(tmp, dest)
+    except Exception as e:
+        shutil.rmtree(tmp, ignore_errors=True)
+        sys.exit(f"\nCouldn't download llvm-mingw ({e}).\nCheck the internet connection and try again.")
+    finally:
+        if os.path.exists(archive):
+            os.remove(archive)
+    return find_llvm_mingw()
+
+
+def replace_unusable_clang(force):
+    """Put llvm-mingw first on PATH when the Clang there can't link (LLVM without Visual Studio)."""
+    if not is_msvc_clang("clang++") or (not force and can_link("clang++")):
+        return
+    print(f"   {shutil.which('clang++')} needs Visual Studio's C++ tools, which aren't usable here: "
+          "using llvm-mingw instead")
+    found = find_llvm_mingw()
+    tools = os.path.join(os.path.dirname(REPO), "tools")    # Setup's downloads
+    if not found and os.path.isdir(tools):
+        found = download_llvm_mingw(os.path.join(tools, "Clang"))
+    if not found:
+        sys.exit("\nUnzip llvm-mingw (https://github.com/mstorsjo/llvm-mingw/releases, *-ucrt-x86_64.zip) to C:\\\n"
+                 "and run this again, or install Visual Studio's 'Desktop development with C++'.")
+    print(f"   llvm-mingw: {found}")
+    os.environ["PATH"] = found + os.pathsep + os.environ["PATH"]
+    # CMake remembers the compiler of an earlier (failed) try: start over if it was another one.
+    cache = os.path.join(BUILD, "CMakeCache.txt")
+    if os.path.exists(cache):
+        with open(cache, encoding="utf-8", errors="replace") as f:
+            same = found.replace("\\", "/").lower() + "/" in f.read().lower()
+        if not same:
+            os.remove(cache)
+            shutil.rmtree(os.path.join(BUILD, "CMakeFiles"), ignore_errors=True)
 
 
 def need(tool, hint):
@@ -109,6 +185,7 @@ def main():
         need("clang++", "Install a Clang toolchain. On Windows without Visual Studio: unzip llvm-mingw\n"
                         "(https://github.com/mstorsjo/llvm-mingw/releases, *-ucrt-x86_64.zip) to C:\\ (e.g. C:\\llvm-mingw)\n"
                         "and build.py will find it, or add its bin folder (the one containing clang++.exe) to PATH.")
+        replace_unusable_clang(force=args.toolchain == "mingw")
     subprocess.run([cxx, "--version"])
 
     step("Submodules (XenonRecomp, Xenia's GPU code and its libraries)")
