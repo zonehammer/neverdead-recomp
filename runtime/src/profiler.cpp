@@ -296,9 +296,9 @@ namespace nd::profiler
                     }
                     out.push_back(t);
                 }
-                CloseHandle(h);
+                ::CloseHandle(h);
             }
-            CloseHandle(snap);
+            ::CloseHandle(snap);
             return out;
         }
 
