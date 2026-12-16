@@ -2523,6 +2523,18 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    void SetPresentInterval(uint32_t n)
+    {
+        if (xe::ui::nd_present_interval.exchange(n) == n)
+            return;
+        char text[128];
+        if (n)
+            std::snprintf(text, sizeof(text), "Frame pacing: each frame shown for exactly %u refreshes of the display", n);
+        else
+            std::snprintf(text, sizeof(text), "Frame pacing: frames presented as soon as they are ready");
+        nd::renderer_host::Log(text);
+    }
+
     bool PacingBins(int what, uint32_t bins[64])
     {
         auto& src = what ? xe::gpu::nd_flip_interval_ms : xe::gpu::nd_swap_interval_ms;

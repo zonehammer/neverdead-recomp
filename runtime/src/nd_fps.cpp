@@ -41,6 +41,9 @@ namespace nd::game
     {
         int fps = nd::options::Fps();
         float want = fps > 30 ? float(fps) : 30.0f;
+        // Paced to the display: its exact rate (39.96 rather than 40 at 119.88 Hz).
+        if (float paced = nd::options::PacedFps(); paced > 0)
+            want = paced;
         uint32_t cur = nd::Ld32(kMaxFps);
         if (cur == 0)
             return;   // not set up yet (startup writes 30.0)
@@ -49,7 +52,7 @@ namespace nd::game
         if (cur == w)
             return;
         nd::St32(kMaxFps, w);
-        nd::Log("Frame rate: game's frame limiter now %d FPS", int(want));
+        nd::Log("Frame rate: game's frame limiter now %.3f FPS", want);
     }
 }
 

@@ -9,7 +9,9 @@
 #include "os.h"
 #include "ppc_context.h"
 
+#include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -29,6 +31,7 @@ namespace nd::options
         constexpr int kRates[] = { 30, 60, 120, 144, 165, 240, 0 };
         constexpr int kMaxFps = 360;
         std::atomic<int> s_monitorHz{ 0 };   // read once, when "match monitor" is first used
+        std::atomic<float> s_pacedFps{ 0 };   // the frame limiter's target when frames are paced to the display (0: none)
         std::atomic<int> s_fps{ 30 };
         std::atomic<int> s_fpsOverride{ 0 };   // video mode: temporary 30 FPS (not saved)
         std::atomic<int> s_cutsceneFps{ 1 };   // in-game cutscenes at 30 FPS
@@ -143,6 +146,35 @@ namespace nd::options
             // elapsed time, not the vblank count.
             renderer::SetVsyncRate(fps > 30 ? uint32_t(fps) * 2 : 60u);
 #endif
+            // Frame pacing: with V-Sync on and a frame rate that divides the
+            // display's refresh rate (40 at 120 Hz, 30 or 60 at 60 Hz), every
+            // frame is shown for the same number of refreshes. Otherwise a
+            // frame goes out at the next refresh after it is ready, and frames
+            // that took slightly different times stay on screen for 2, 3 or 4
+            // refreshes: uneven pacing that VRR screens hide but fixed-refresh
+            // screens (handhelds, TVs) show. The game's frame limiter then
+            // aims at the display's exact rate (39.96 FPS at 119.88 Hz), a
+            // hair faster so a frame is always waiting: at a plain 40 the
+            // screen would fall a frame behind every 25 s.
+            // ND_PRESENT_INTERVAL=0..4 forces the interval (a test).
+            uint32_t interval = 0;
+            float paced = 0;
+            double hz = os::DisplayRefreshRateExact();
+            if (const char* v = std::getenv("ND_PRESENT_INTERVAL"))
+                interval = uint32_t(std::clamp(std::atoi(v), 0, 4));
+            else if (Vsync() && fps > 0)
+            {
+                for (uint32_t n = 1; n <= 4; n++)
+                    if (std::abs(hz / n - fps) < fps * 0.005)
+                    {
+                        interval = n;
+                        break;
+                    }
+            }
+            if (interval && std::abs(hz / interval - fps) < fps * 0.005)
+                paced = float(hz / interval * 1.0002);
+            s_pacedFps = paced;
+            renderer::SetPresentInterval(interval);
         }
     }
 
@@ -775,6 +807,7 @@ namespace nd::options
     void SetWidescreenHud(bool v) { s_widescreenHud = v; Save(); }
     bool HideBorders() { return s_hideBorders.load(std::memory_order_relaxed) != 0; }
     bool Vsync() { return s_vsync.load(std::memory_order_relaxed) != 0; }
+    float PacedFps() { return s_pacedFps.load(std::memory_order_relaxed); }
     int ButtonPrompts() { return s_buttonPrompts.load(std::memory_order_relaxed); }
     void SetButtonPrompts(int v) { s_buttonPrompts = Clamp(v, 0, 3); Save(); }
     void SetVsync(bool v) { s_vsync = v; Save(); }
