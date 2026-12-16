@@ -2523,6 +2523,14 @@ namespace nd::renderer
 
     uint32_t EarlyVblanks() { return xe::gpu::nd_early_vblanks.load(std::memory_order_relaxed); }
 
+    bool PacingBins(int what, uint32_t bins[64])
+    {
+        auto& src = what ? xe::gpu::nd_flip_interval_ms : xe::gpu::nd_swap_interval_ms;
+        for (int i = 0; i < 64; i++)
+            bins[i] = src[i].load(std::memory_order_relaxed);
+        return true;
+    }
+
     bool VideoMemory(uint64_t& usedMB, uint64_t& budgetMB)
     {
 #ifdef _WIN32

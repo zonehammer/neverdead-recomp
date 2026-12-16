@@ -28,6 +28,9 @@
 #include "options.h"
 #include "photo.h"
 
+#include <algorithm>
+#include <cstdio>
+#include <string>
 #include <atomic>
 #include <chrono>
 #include <cstdlib>
@@ -843,6 +846,53 @@ namespace nd
 namespace nd::game { void OnFramePresented(); }
 #endif
 
+// Frame pacing over the last stretch: how far apart the frames were, in whole
+// milliseconds, for the game's frames (VdSwap), the swaps handed to the host
+// and the guest flips. Even pacing at 40 FPS is nearly all "25"; a mix such as
+// "13 25 38" is uneven pacing (frames shown for different lengths of time) even
+// when the average is right.
+static void LogPacing(uint32_t (&gameBins)[64])
+{
+    static uint32_t before[2][64] = {};
+    uint32_t bins[3][64];
+    std::memcpy(bins[0], gameBins, sizeof(gameBins));
+    std::memset(gameBins, 0, sizeof(gameBins));
+    bool have = true;
+    for (int w = 0; w < 2 && have; w++)
+    {
+        uint32_t now[64];
+        have = nd::renderer::PacingBins(w, now);
+        for (int i = 0; have && i < 64; i++)
+        {
+            bins[w + 1][i] = now[i] - before[w][i];
+            before[w][i] = now[i];
+        }
+    }
+    static const char* const kNames[3] = { "game", "swaps", "flips" };
+    std::string line = "   Pacing (ms between frames: count):";
+    for (int w = 0; w < (have ? 3 : 1); w++)
+    {
+        uint32_t total = 0;
+        for (uint32_t n : bins[w])
+            total += n;
+        if (!total)
+            continue;
+        line += std::string(" ") + kNames[w] + " [";
+        bool first = true;
+        for (int i = 0; i < 64; i++)
+        {
+            if (!bins[w][i] || bins[w][i] * 200 < total)   // under 0.5%: left out
+                continue;
+            char t[24];
+            std::snprintf(t, sizeof(t), "%s%s%d:%u", first ? "" : " ", i == 63 ? ">" : "", i, bins[w][i]);
+            line += t;
+            first = false;
+        }
+        line += "]";
+    }
+    Log("%s", line.c_str());
+}
+
 static void NotePerformance()
 {
 #if GAME_FR || GAME_SH
@@ -868,6 +918,8 @@ static void NotePerformance()
     double ms = std::chrono::duration<double, std::milli>(now - last).count();
     last = now;
     frames++;
+    static uint32_t gameBins[64];   // the game's own frames (VdSwap), 1 ms bins
+    gameBins[std::min(int(ms + 0.5), 63)]++;
     int fps = nd::options::Fps();
     double target = 1000.0 / (fps > 0 ? fps : 60);
     if (ms > target * 1.5)
@@ -905,6 +957,7 @@ static void NotePerformance()
                 Log("   Video memory: %llu MB used of %llu MB available%s", (unsigned long long)vramUsed,
                     (unsigned long long)vramBudget, vramUsed > vramBudget ? " - OVER BUDGET (expect stutter)" : "");
         }
+        LogPacing(gameBins);
         start = now;
         frames = 1;
         over = 0;

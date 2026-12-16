@@ -19,6 +19,7 @@ namespace nd::renderer
     void SetVsyncRate(uint32_t) {}
     void SetResolveReadback(bool) {}
     uint32_t EarlyVblanks() { return 0; }
+    bool PacingBins(int, uint32_t*) { return false; }
     bool GpuTimes(uint64_t*, uint64_t& frames) { frames = 0; return false; }
     bool VideoMemory(uint64_t&, uint64_t&) { return false; }
     void SetResolutionScale(uint32_t) {}

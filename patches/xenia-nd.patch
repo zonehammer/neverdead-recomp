@@ -1,5 +1,5 @@
 diff --git a/src/xenia/apu/xaudio2/xaudio2_api.h b/src/xenia/apu/xaudio2/xaudio2_api.h
-index 00c42349d..307389334 100644
+index 00c4234..3073893 100644
 --- a/src/xenia/apu/xaudio2/xaudio2_api.h
 +++ b/src/xenia/apu/xaudio2/xaudio2_api.h
 @@ -312,4 +312,14 @@ DECLARE_INTERFACE(IXAudio2VoiceCallback) {
@@ -18,7 +18,7 @@ index 00c42349d..307389334 100644
 +
  #endif  // XENIA_APU_XAUDIO2_XAUDIO2_API_H_
 diff --git a/src/xenia/apu/xma_context.cc b/src/xenia/apu/xma_context.cc
-index 27b07ba28..c31d261fb 100644
+index 27b07ba..c31d261 100644
 --- a/src/xenia/apu/xma_context.cc
 +++ b/src/xenia/apu/xma_context.cc
 @@ -9,11 +9,11 @@
@@ -884,7 +884,7 @@ index 27b07ba28..c31d261fb 100644
      }
    }
 diff --git a/src/xenia/apu/xma_context.h b/src/xenia/apu/xma_context.h
-index 52e97ee47..86fa5fa93 100644
+index 52e97ee..86fa5fa 100644
 --- a/src/xenia/apu/xma_context.h
 +++ b/src/xenia/apu/xma_context.h
 @@ -14,8 +14,14 @@
@@ -1164,7 +1164,7 @@ index 52e97ee47..86fa5fa93 100644
  }  // namespace apu
 diff --git a/src/xenia/apu/xma_context_new.cc b/src/xenia/apu/xma_context_new.cc
 new file mode 100644
-index 000000000..d0237e6b0
+index 0000000..d0237e6
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_new.cc
 @@ -0,0 +1,1062 @@
@@ -2232,7 +2232,7 @@ index 000000000..d0237e6b0
 +}  // namespace xe
 diff --git a/src/xenia/apu/xma_context_new.h b/src/xenia/apu/xma_context_new.h
 new file mode 100644
-index 000000000..a938c5b69
+index 0000000..a938c5b
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_new.h
 @@ -0,0 +1,146 @@
@@ -2384,7 +2384,7 @@ index 000000000..a938c5b69
 +#endif  // XENIA_APU_XMA_CONTEXT_H_
 diff --git a/src/xenia/apu/xma_context_old_fr.cc b/src/xenia/apu/xma_context_old_fr.cc
 new file mode 100644
-index 000000000..3f1a0cd9e
+index 0000000..3f1a0cd
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_old_fr.cc
 @@ -0,0 +1,924 @@
@@ -3314,7 +3314,7 @@ index 000000000..3f1a0cd9e
 +}  // namespace xe
 diff --git a/src/xenia/apu/xma_context_old_fr.h b/src/xenia/apu/xma_context_old_fr.h
 new file mode 100644
-index 000000000..4380daadd
+index 0000000..4380daa
 --- /dev/null
 +++ b/src/xenia/apu/xma_context_old_fr.h
 @@ -0,0 +1,97 @@
@@ -3416,7 +3416,7 @@ index 000000000..4380daadd
 +
 +#endif
 diff --git a/src/xenia/apu/xma_helpers.h b/src/xenia/apu/xma_helpers.h
-index 593d2d071..d0779cafc 100644
+index 593d2d0..d0779ca 100644
 --- a/src/xenia/apu/xma_helpers.h
 +++ b/src/xenia/apu/xma_helpers.h
 @@ -2,7 +2,7 @@
@@ -3479,7 +3479,7 @@ index 593d2d071..d0779cafc 100644
  }  // namespace apu
  }  // namespace xe
 diff --git a/src/xenia/base/clock_x64.cc b/src/xenia/base/clock_x64.cc
-index 14155303a..538db134b 100644
+index 1415530..538db13 100644
 --- a/src/xenia/base/clock_x64.cc
 +++ b/src/xenia/base/clock_x64.cc
 @@ -16,7 +16,8 @@
@@ -3493,7 +3493,7 @@ index 14155303a..538db134b 100644
    {                                                          \
      int __xe_cpuid_registers_[4];                            \
 diff --git a/src/xenia/base/mapped_memory_win.cc b/src/xenia/base/mapped_memory_win.cc
-index f0af5ee7b..023f6fea7 100644
+index f0af5ee..023f6fe 100644
 --- a/src/xenia/base/mapped_memory_win.cc
 +++ b/src/xenia/base/mapped_memory_win.cc
 @@ -28,7 +28,7 @@ namespace xe {
@@ -3506,7 +3506,7 @@ index f0af5ee7b..023f6fea7 100644
    static constexpr HANDLE kMappingHandleInvalid = nullptr;
  
 diff --git a/src/xenia/base/memory.h b/src/xenia/base/memory.h
-index 3ed4dc3ab..8cb95f239 100644
+index 3ed4dc3..8cb95f2 100644
 --- a/src/xenia/base/memory.h
 +++ b/src/xenia/base/memory.h
 @@ -118,7 +118,7 @@ bool QueryProtect(void* base_address, size_t& length, PageAccess& access_out);
@@ -3528,7 +3528,7 @@ index 3ed4dc3ab..8cb95f239 100644
  #else
    free(ptr);
 diff --git a/src/xenia/base/profiling.h b/src/xenia/base/profiling.h
-index 24b875967..b6a02cb62 100644
+index 24b8759..b6a02cb 100644
 --- a/src/xenia/base/profiling.h
 +++ b/src/xenia/base/profiling.h
 @@ -20,7 +20,7 @@
@@ -3541,7 +3541,7 @@ index 24b875967..b6a02cb62 100644
  #define XE_OPTION_PROFILING_UI 1
  #else
 diff --git a/src/xenia/base/threading_win.cc b/src/xenia/base/threading_win.cc
-index 8f6087b05..47c87eec0 100644
+index 8f6087b..47c87ee 100644
 --- a/src/xenia/base/threading_win.cc
 +++ b/src/xenia/base/threading_win.cc
 @@ -15,7 +15,7 @@
@@ -3568,7 +3568,7 @@ index 8f6087b05..47c87eec0 100644
  
  static void set_name(HANDLE thread, const std::string_view name) {
 diff --git a/src/xenia/gpu/command_processor.cc b/src/xenia/gpu/command_processor.cc
-index ce08d19bd..8d8962462 100644
+index ce08d19..7028346 100644
 --- a/src/xenia/gpu/command_processor.cc
 +++ b/src/xenia/gpu/command_processor.cc
 @@ -9,6 +9,15 @@
@@ -4041,7 +4041,7 @@ index ce08d19bd..8d8962462 100644
        break;
      case PM4_DRAW_INDX:
        result = ExecutePacketType3_DRAW_INDX(reader, packet, count);
-@@ -932,11 +1331,46 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
+@@ -932,11 +1331,49 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
    uint32_t frontbuffer_ptr = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_width = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_height = reader->ReadAndSwap<uint32_t>();
@@ -4067,7 +4067,10 @@ index ce08d19bd..8d8962462 100644
 +  }
  
    IssueSwap(frontbuffer_ptr, frontbuffer_width, frontbuffer_height);
- 
++#if XE_WET_RUNTIME
++  ShNoteSwap();
++#endif
++
 +  if (swap_fetch) {
 +    // Through WriteRegister so the backends see fetch constant 0 change back
 +    // (texture bindings, constant buffers).
@@ -4075,7 +4078,7 @@ index ce08d19bd..8d8962462 100644
 +      WriteRegister(XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + i, saved_fetch[i]);
 +    }
 +  }
-+
+ 
    ++counter_;
 +#if XE_WET_RUNTIME
 +  ++nd_swap_count_;
@@ -4089,7 +4092,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -974,7 +1408,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -974,7 +1411,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
                  : register_file_->values[poll_reg_addr];
  
    bool matched = false;
@@ -4114,7 +4117,7 @@ index ce08d19bd..8d8962462 100644
      uint32_t value = value_ref;
      if (is_memory) {
        trace_writer_.WriteMemoryRead(CpuToGpu(poll_reg_addr & ~uint32_t(0x3)),
-@@ -1013,16 +1464,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1013,16 +1467,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
          matched = true;
          break;
      }
@@ -4146,7 +4149,7 @@ index ce08d19bd..8d8962462 100644
          xe::threading::SyncMemory();
          ReturnFromWait();
  
-@@ -1035,6 +1501,17 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1035,6 +1504,17 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
        }
      }
    } while (!matched);
@@ -4164,7 +4167,7 @@ index ce08d19bd..8d8962462 100644
  
    return true;
  }
-@@ -1271,7 +1748,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
+@@ -1271,7 +1751,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
      // Older versions of D3D also checks for ZFail (4D5307D5).
      bool is_end_via_z_fail = pSampleCounts->ZFail_A == kQueryFinished &&
                               pSampleCounts->ZFail_B == kQueryFinished;
@@ -4192,7 +4195,7 @@ index ce08d19bd..8d8962462 100644
      if (is_end_via_z_pass || is_end_via_z_fail) {
        pSampleCounts->ZPass_A = fake_sample_count;
        pSampleCounts->Total_A = fake_sample_count;
-@@ -1455,10 +1952,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
+@@ -1455,10 +1955,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
        reader->AdvanceRead((count - 1) * sizeof(uint32_t));
        return true;
    }
@@ -4207,7 +4210,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1467,10 +1968,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
+@@ -1467,10 +1971,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
                                                          uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -4222,7 +4225,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1506,11 +2011,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
+@@ -1506,11 +2014,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
        return true;
    }
    trace_writer_.WriteMemoryRead(CpuToGpu(address), size_dwords * 4);
@@ -4243,7 +4246,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1518,10 +2032,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
+@@ -1518,10 +2035,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
      RingBuffer* reader, uint32_t packet, uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -4259,7 +4262,7 @@ index ce08d19bd..8d8962462 100644
  }
  
 diff --git a/src/xenia/gpu/command_processor.h b/src/xenia/gpu/command_processor.h
-index ffc8eeffa..951ccc55d 100644
+index ffc8eef..951ccc5 100644
 --- a/src/xenia/gpu/command_processor.h
 +++ b/src/xenia/gpu/command_processor.h
 @@ -10,6 +10,7 @@
@@ -4438,7 +4441,7 @@ index ffc8eeffa..951ccc55d 100644
    uint32_t primary_buffer_ptr_ = 0;
    uint32_t primary_buffer_size_ = 0;
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7d1..d67e9ce80 100644
+index 0ec70a7..d67e9ce 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -6285,7 +6288,7 @@ index 0ec70a7d1..d67e9ce80 100644
  }  // namespace xe
 +#endif
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.h b/src/xenia/gpu/d3d12/d3d12_command_processor.h
-index 88bdcb438..224101c29 100644
+index 88bdcb4..224101c 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.h
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.h
 @@ -74,6 +74,47 @@ class D3D12CommandProcessor : public CommandProcessor {
@@ -6521,7 +6524,7 @@ index 88bdcb438..224101c29 100644
    std::vector<D3D12_RESOURCE_BARRIER> barriers_;
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
-index 342d282cf..b80cd58b3 100644
+index 342d282..b80cd58 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 @@ -25,6 +25,7 @@
@@ -6730,7 +6733,7 @@ index 342d282cf..b80cd58b3 100644
    GetResolveCopyRectanglesToDump(dump_base, dump_row_length_used, dump_rows,
                                   dump_pitch, dump_rectangles_);
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
-index c0bb7420a..92fcb0861 100644
+index c0bb742..92fcb08 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.h
 @@ -21,6 +21,8 @@
@@ -6769,7 +6772,7 @@ index c0bb7420a..92fcb0861 100644
  
    bool depth_float24_round() const { return depth_float24_round_; }
 diff --git a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc b/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
-index 901d45925..0286e33ed 100644
+index 901d459..0286e33 100644
 --- a/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_shared_memory.cc
 @@ -317,6 +317,11 @@ bool D3D12SharedMemory::AllocateSparseHostGpuMemoryRange(
@@ -6785,7 +6788,7 @@ index 901d45925..0286e33ed 100644
      return true;
    }
 diff --git a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
-index b96c200b9..a2a490531 100644
+index b96c200..a2a4905 100644
 --- a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 @@ -10,6 +10,7 @@
@@ -7061,7 +7064,7 @@ index b96c200b9..a2a490531 100644
  }
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_texture_cache.h b/src/xenia/gpu/d3d12/d3d12_texture_cache.h
-index 0f9ffa650..1e1e69e9a 100644
+index 0f9ffa6..1e1e69e 100644
 --- a/src/xenia/gpu/d3d12/d3d12_texture_cache.h
 +++ b/src/xenia/gpu/d3d12/d3d12_texture_cache.h
 @@ -144,6 +144,16 @@ class D3D12TextureCache final : public TextureCache {
@@ -7094,7 +7097,7 @@ index 0f9ffa650..1e1e69e9a 100644
   protected:
    bool IsSignedVersionSeparateForFormat(TextureKey key) const override;
 diff --git a/src/xenia/gpu/d3d12/deferred_command_list.cc b/src/xenia/gpu/d3d12/deferred_command_list.cc
-index adaefcd4c..5f55adc86 100644
+index adaefcd..5f55adc 100644
 --- a/src/xenia/gpu/d3d12/deferred_command_list.cc
 +++ b/src/xenia/gpu/d3d12/deferred_command_list.cc
 @@ -8,6 +8,7 @@
@@ -7169,7 +7172,7 @@ index adaefcd4c..5f55adc86 100644
          if (command_list_1 != nullptr) {
            auto& args =
 diff --git a/src/xenia/gpu/d3d12/deferred_command_list.h b/src/xenia/gpu/d3d12/deferred_command_list.h
-index 1f68826d5..cbdcd1d0a 100644
+index 1f68826..cbdcd1d 100644
 --- a/src/xenia/gpu/d3d12/deferred_command_list.h
 +++ b/src/xenia/gpu/d3d12/deferred_command_list.h
 @@ -436,8 +436,56 @@ class DeferredCommandList {
@@ -7251,7 +7254,7 @@ index 1f68826d5..cbdcd1d0a 100644
    const D3D12CommandProcessor& command_processor_;
 diff --git a/src/xenia/gpu/d3d12/nd_colour.h b/src/xenia/gpu/d3d12/nd_colour.h
 new file mode 100644
-index 000000000..d2d16fe82
+index 0000000..d2d16fe
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_colour.h
 @@ -0,0 +1,236 @@
@@ -7493,7 +7496,7 @@ index 000000000..d2d16fe82
 +#endif  // XENIA_GPU_D3D12_WET_COLOUR_H_
 diff --git a/src/xenia/gpu/d3d12/nd_depth24.h b/src/xenia/gpu/d3d12/nd_depth24.h
 new file mode 100644
-index 000000000..82062df76
+index 0000000..82062df
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_depth24.h
 @@ -0,0 +1,128 @@
@@ -7627,7 +7630,7 @@ index 000000000..82062df76
 +#endif  // XENIA_GPU_D3D12_WET_DEPTH24_H_
 diff --git a/src/xenia/gpu/d3d12/nd_readback.h b/src/xenia/gpu/d3d12/nd_readback.h
 new file mode 100644
-index 000000000..740e82ffa
+index 0000000..740e82f
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_readback.h
 @@ -0,0 +1,181 @@
@@ -7814,7 +7817,7 @@ index 000000000..740e82ffa
 +#endif  // XENIA_GPU_D3D12_WET_READBACK_H_
 diff --git a/src/xenia/gpu/d3d12/nd_smaa.h b/src/xenia/gpu/d3d12/nd_smaa.h
 new file mode 100644
-index 000000000..5ab0be752
+index 0000000..5ab0be7
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_smaa.h
 @@ -0,0 +1,742 @@
@@ -8562,7 +8565,7 @@ index 000000000..5ab0be752
 +#endif  // XENIA_GPU_D3D12_WET_SMAA_H_
 diff --git a/src/xenia/gpu/d3d12/nd_smaa_tex.h b/src/xenia/gpu/d3d12/nd_smaa_tex.h
 new file mode 100644
-index 000000000..e5591f53a
+index 0000000..e5591f5
 --- /dev/null
 +++ b/src/xenia/gpu/d3d12/nd_smaa_tex.h
 @@ -0,0 +1,15074 @@
@@ -23641,7 +23644,7 @@ index 000000000..e5591f53a
 +
 +#endif  // XENIA_GPU_D3D12_WET_SMAA_TEX_H_
 diff --git a/src/xenia/gpu/d3d12/pipeline_cache.cc b/src/xenia/gpu/d3d12/pipeline_cache.cc
-index a81b19675..260731870 100644
+index a81b196..2607318 100644
 --- a/src/xenia/gpu/d3d12/pipeline_cache.cc
 +++ b/src/xenia/gpu/d3d12/pipeline_cache.cc
 @@ -13,6 +13,7 @@
@@ -23792,7 +23795,7 @@ index a81b19675..260731870 100644
    }
  }
 diff --git a/src/xenia/gpu/d3d12/pipeline_cache.h b/src/xenia/gpu/d3d12/pipeline_cache.h
-index d1ede5ffa..dd86d42db 100644
+index d1ede5f..dd86d42 100644
 --- a/src/xenia/gpu/d3d12/pipeline_cache.h
 +++ b/src/xenia/gpu/d3d12/pipeline_cache.h
 @@ -10,6 +10,8 @@
@@ -23836,7 +23839,7 @@ index d1ede5ffa..dd86d42db 100644
    void CreateQueuedPipelinesOnProcessorThread();
    std::mutex creation_request_lock_;
 diff --git a/src/xenia/gpu/draw_util.cc b/src/xenia/gpu/draw_util.cc
-index c0302f480..e217c3d70 100644
+index c0302f4..e217c3d 100644
 --- a/src/xenia/gpu/draw_util.cc
 +++ b/src/xenia/gpu/draw_util.cc
 @@ -39,6 +39,10 @@ namespace xe {
@@ -23861,7 +23864,7 @@ index c0302f480..e217c3d70 100644
      offset_add_xy[0] += 0.5f;
      offset_add_xy[1] += 0.5f;
 diff --git a/src/xenia/gpu/draw_util.h b/src/xenia/gpu/draw_util.h
-index deb1b76f9..f50ebc555 100644
+index deb1b76..f50ebc5 100644
 --- a/src/xenia/gpu/draw_util.h
 +++ b/src/xenia/gpu/draw_util.h
 @@ -282,6 +282,11 @@ struct ViewportInfo {
@@ -23877,7 +23880,7 @@ index deb1b76f9..f50ebc555 100644
                           uint32_t draw_resolution_scale_x,
                           uint32_t draw_resolution_scale_y,
 diff --git a/src/xenia/gpu/dxbc_shader_translator.cc b/src/xenia/gpu/dxbc_shader_translator.cc
-index 96b7759e6..883089161 100644
+index 96b7759..8830891 100644
 --- a/src/xenia/gpu/dxbc_shader_translator.cc
 +++ b/src/xenia/gpu/dxbc_shader_translator.cc
 @@ -727,10 +727,59 @@ void DxbcShaderTranslator::StartPixelShader() {
@@ -23941,7 +23944,7 @@ index 96b7759e6..883089161 100644
      if (shader_modification.pixel.param_gen_point) {
        // A point - always front-facing (the upper bit of X is 0), not a line
 diff --git a/src/xenia/gpu/dxbc_shader_translator_fetch.cc b/src/xenia/gpu/dxbc_shader_translator_fetch.cc
-index 64ee66b9b..333861899 100644
+index 64ee66b..3338618 100644
 --- a/src/xenia/gpu/dxbc_shader_translator_fetch.cc
 +++ b/src/xenia/gpu/dxbc_shader_translator_fetch.cc
 @@ -142,14 +142,42 @@ void DxbcShaderTranslator::ProcessVertexFetchInstruction(
@@ -24005,7 +24008,7 @@ index 64ee66b9b..333861899 100644
  
    // - Endian swap the words.
 diff --git a/src/xenia/gpu/graphics_system.cc b/src/xenia/gpu/graphics_system.cc
-index aa96166ef..f4ec09fea 100644
+index aa96166..2242a38 100644
 --- a/src/xenia/gpu/graphics_system.cc
 +++ b/src/xenia/gpu/graphics_system.cc
 @@ -9,6 +9,12 @@
@@ -24031,7 +24034,7 @@ index aa96166ef..f4ec09fea 100644
  #include "xenia/gpu/gpu_flags.h"
  #include "xenia/ui/graphics_provider.h"
  #include "xenia/ui/window.h"
-@@ -36,6 +45,56 @@ DEFINE_bool(
+@@ -36,6 +45,74 @@ DEFINE_bool(
  namespace xe {
  namespace gpu {
  
@@ -24041,6 +24044,8 @@ index aa96166ef..f4ec09fea 100644
 +std::atomic<uint32_t> nd_early_vblanks{0};
 +std::atomic<uint64_t> nd_gpu_time_us[8] = {};
 +std::atomic<uint64_t> nd_gpu_frames{0};
++std::atomic<uint32_t> nd_flip_interval_ms[64] = {};
++std::atomic<uint32_t> nd_swap_interval_ms[64] = {};
 +namespace {
 +std::mutex nd_vblank_mutex;
 +std::condition_variable nd_vblank_cv;
@@ -24060,10 +24065,26 @@ index aa96166ef..f4ec09fea 100644
 +}
 +}  // namespace
 +
++void ShNoteSwap() {
++  static std::atomic<int64_t> last_swap_ns{0};
++  int64_t now = ShNowNs();
++  int64_t last = last_swap_ns.exchange(now);
++  if (last) {
++    int64_t ms = (now - last + 500000) / 1000000;
++    nd_swap_interval_ms[std::min<int64_t>(ms, 63)].fetch_add(
++        1, std::memory_order_relaxed);
++  }
++}
++
 +void ShCpFlipWait(bool done) {
 +  int64_t now = ShNowNs();
 +  if (done) {
-+    nd_last_flip_ns = now;
++    int64_t last = nd_last_flip_ns.exchange(now);
++    if (last) {
++      int64_t ms = (now - last + 500000) / 1000000;
++      nd_flip_interval_ms[std::min<int64_t>(ms, 63)].fetch_add(
++          1, std::memory_order_relaxed);
++    }
 +    return;
 +  }
 +  if (!nd_adaptive_vblank.load(std::memory_order_relaxed)) {
@@ -24088,7 +24109,7 @@ index aa96166ef..f4ec09fea 100644
  // Nvidia Optimus/AMD PowerXpress support.
  // These exports force the process to trigger the discrete GPU in multi-GPU
  // systems.
-@@ -98,6 +157,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
+@@ -98,6 +175,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
    vsync_worker_running_ = true;
    vsync_worker_thread_ = kernel::object_ref<kernel::XHostThread>(
        new kernel::XHostThread(kernel_state_, 128 * 1024, 0, [this]() {
@@ -24165,10 +24186,10 @@ index aa96166ef..f4ec09fea 100644
          uint64_t last_frame_time = Clock::QueryGuestTickCount();
          while (vsync_worker_running_) {
 diff --git a/src/xenia/gpu/graphics_system.h b/src/xenia/gpu/graphics_system.h
-index 8994b20bc..33ac7ba99 100644
+index 8994b20..fa89918 100644
 --- a/src/xenia/gpu/graphics_system.h
 +++ b/src/xenia/gpu/graphics_system.h
-@@ -34,6 +34,23 @@ class Emulator;
+@@ -34,6 +34,31 @@ class Emulator;
  namespace xe {
  namespace gpu {
  
@@ -24187,13 +24208,21 @@ index 8994b20bc..33ac7ba99 100644
 +extern std::atomic<uint64_t> nd_gpu_time_us[8];
 +extern std::atomic<uint64_t> nd_gpu_frames;
 +void ShCpFlipWait(bool done);
++// Frame pacing: the time between the command processor's flips (when each
++// frame is handed to the screen), in 1 ms bins (the last bin is 63 ms and
++// longer), counted since the start.
++extern std::atomic<uint32_t> nd_flip_interval_ms[64];
++// The same for the swaps themselves (each new frame given to the host's
++// presentation, IssueSwap).
++extern std::atomic<uint32_t> nd_swap_interval_ms[64];
++void ShNoteSwap();
 +#endif
 +
  class CommandProcessor;
  
  class GraphicsSystem {
 diff --git a/src/xenia/gpu/render_target_cache.cc b/src/xenia/gpu/render_target_cache.cc
-index 5c070f14e..076b3fe59 100644
+index 5c070f1..076b3fe 100644
 --- a/src/xenia/gpu/render_target_cache.cc
 +++ b/src/xenia/gpu/render_target_cache.cc
 @@ -10,6 +10,7 @@
@@ -24439,7 +24468,7 @@ index 5c070f14e..076b3fe59 100644
        if (host_depth_encoding_different) {
          it->second.GetHostDepthRenderTarget(dest.GetDepthFormat()) = dest;
 diff --git a/src/xenia/gpu/render_target_cache.h b/src/xenia/gpu/render_target_cache.h
-index 6adf4f364..41885aa9a 100644
+index 6adf4f3..41885aa 100644
 --- a/src/xenia/gpu/render_target_cache.h
 +++ b/src/xenia/gpu/render_target_cache.h
 @@ -10,6 +10,7 @@
@@ -24532,7 +24561,7 @@ index 6adf4f364..41885aa9a 100644
    // If failed to create, may contain nullptr to prevent attempting to create a
    // render target twice.
 diff --git a/src/xenia/gpu/shared_memory.cc b/src/xenia/gpu/shared_memory.cc
-index 50694fdfe..b7e2f7307 100644
+index 50694fd..b7e2f73 100644
 --- a/src/xenia/gpu/shared_memory.cc
 +++ b/src/xenia/gpu/shared_memory.cc
 @@ -112,6 +112,13 @@ void SharedMemory::ClearCache() {
@@ -24550,7 +24579,7 @@ index 50694fdfe..b7e2f7307 100644
      GlobalWatchCallback callback, void* callback_context) {
    GlobalWatch* watch = new GlobalWatch;
 diff --git a/src/xenia/gpu/shared_memory.h b/src/xenia/gpu/shared_memory.h
-index 23249236c..1b8fb309e 100644
+index 2324923..1b8fb30 100644
 --- a/src/xenia/gpu/shared_memory.h
 +++ b/src/xenia/gpu/shared_memory.h
 @@ -32,6 +32,10 @@ class SharedMemory {
@@ -24565,7 +24594,7 @@ index 23249236c..1b8fb309e 100644
    typedef void (*GlobalWatchCallback)(
        const std::unique_lock<std::recursive_mutex>& global_lock, void* context,
 diff --git a/src/xenia/gpu/spirv_shader_translator_fetch.cc b/src/xenia/gpu/spirv_shader_translator_fetch.cc
-index e0fd8440d..15115f823 100644
+index e0fd844..15115f8 100644
 --- a/src/xenia/gpu/spirv_shader_translator_fetch.cc
 +++ b/src/xenia/gpu/spirv_shader_translator_fetch.cc
 @@ -2198,12 +2198,27 @@ void SpirvShaderTranslator::ProcessTextureFetchInstruction(
@@ -24599,7 +24628,7 @@ index e0fd8440d..15115f823 100644
                                    builder_->makeUintConstant(6)));
          {
 diff --git a/src/xenia/gpu/texture_cache.cc b/src/xenia/gpu/texture_cache.cc
-index 46820e2bb..54c7443c0 100644
+index 46820e2..54c7443 100644
 --- a/src/xenia/gpu/texture_cache.cc
 +++ b/src/xenia/gpu/texture_cache.cc
 @@ -11,7 +11,14 @@
@@ -24879,7 +24908,7 @@ index 46820e2bb..54c7443c0 100644
    // invalidated by their shared memory watches.
    uint32_t resolve_page_first = address_first >> 12;
 diff --git a/src/xenia/gpu/texture_cache.h b/src/xenia/gpu/texture_cache.h
-index c892eee32..e5965e9f1 100644
+index c892eee..e5965e9 100644
 --- a/src/xenia/gpu/texture_cache.h
 +++ b/src/xenia/gpu/texture_cache.h
 @@ -16,6 +16,7 @@
@@ -24997,7 +25026,7 @@ index c892eee32..e5965e9f1 100644
        textures_;
  
 diff --git a/src/xenia/gpu/vulkan/vulkan_command_processor.cc b/src/xenia/gpu/vulkan/vulkan_command_processor.cc
-index 7df306c12..3bb3c0eda 100644
+index 7df306c..3bb3c0e 100644
 --- a/src/xenia/gpu/vulkan/vulkan_command_processor.cc
 +++ b/src/xenia/gpu/vulkan/vulkan_command_processor.cc
 @@ -1258,7 +1258,13 @@ void VulkanCommandProcessor::IssueSwap(uint32_t frontbuffer_ptr,
@@ -25086,8 +25115,123 @@ index 7df306c12..3bb3c0eda 100644
        // Remap from -32...32 to -1...1 by dividing the output values by 32,
        // losing blending correctness, but getting the full range.
        color_exp_bias -= 5;
+diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
+index 4ae8ee2..81a8a0f 100644
+--- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
++++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
+@@ -59,6 +59,26 @@ namespace xe {
+ namespace gpu {
+ namespace vulkan {
+ 
++// Round-to-nearest float to IEEE half for 16_16[_16_16] clear values.
++static uint16_t Fixed16ClearFloatToHalf(float value) {
++  uint32_t f;
++  std::memcpy(&f, &value, sizeof(f));
++  uint32_t sign = (f >> 16) & 0x8000;
++  int32_t exponent = int32_t((f >> 23) & 0xFF) - 127 + 15;
++  uint32_t mantissa = f & 0x7FFFFF;
++  if (exponent <= 0) {
++    return uint16_t(sign);
++  }
++  if (exponent >= 31) {
++    return uint16_t(sign | 0x7BFF);
++  }
++  uint32_t half = sign | (uint32_t(exponent) << 10) | (mantissa >> 13);
++  if (mantissa & 0x1000) {
++    ++half;
++  }
++  return uint16_t(half);
++}
++
+ // Generated with `xb buildshaders`.
+ namespace shaders {
+ #include "xenia/gpu/shaders/bytecode/vulkan_spirv/host_depth_store_1xmsaa_cs.h"
+@@ -1046,6 +1066,19 @@ bool VulkanRenderTargetCache::Resolve(const Memory& memory,
+           IsFixedRGBA16TruncatedToMinus1To1(), resolve_info)) {
+     return false;
+   }
++  // 16_16[_16_16] host render targets hold 16-bit floats: decode the dumped
++  // EDRAM data as floats, so the copy converts it to the guest format.
++  if (IsFixed16AsFloat() && !resolve_info.IsCopyingDepth()) {
++    auto edram_format =
++        xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format);
++    if (edram_format == xenos::ColorRenderTargetFormat::k_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_FLOAT);
++    } else if (edram_format == xenos::ColorRenderTargetFormat::k_16_16_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT);
++    }
++  }
+ 
+   // Nothing to copy/clear.
+   if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
+@@ -1591,12 +1624,14 @@ VkFormat VulkanRenderTargetCache::GetColorVulkanFormat(
+       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
+       // likely) - possibly on render target gathering, treating them entirely
+       // as float16.
+-      return VK_FORMAT_R16G16_SNORM;
++      return IsFixed16AsFloat() ? VK_FORMAT_R16G16_SFLOAT
++                                : VK_FORMAT_R16G16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16:
+       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
+       // likely) - possibly on render target gathering, treating them entirely
+       // as float16.
+-      return VK_FORMAT_R16G16B16A16_SNORM;
++      return IsFixed16AsFloat() ? VK_FORMAT_R16G16B16A16_SFLOAT
++                                : VK_FORMAT_R16G16B16A16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_FLOAT:
+       return VK_FORMAT_R16G16_SFLOAT;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT:
+@@ -5284,6 +5319,21 @@ void VulkanRenderTargetCache::PerformTransfersAndResolveClears(
+       std::memset(&resolve_clear_attachment.clearValue, 0,
+                   sizeof(resolve_clear_attachment.clearValue));
+       uint64_t clear_value = render_target_resolve_clear_values[i];
++      if (IsFixed16AsFloat() && !dest_rt_key.is_depth &&
++          (dest_rt_key.GetColorFormat() ==
++               xenos::ColorRenderTargetFormat::k_16_16 ||
++           dest_rt_key.GetColorFormat() ==
++               xenos::ColorRenderTargetFormat::k_16_16_16_16)) {
++        // Guest -32...32 fixed-point clear value to host 16-bit floats.
++        uint64_t converted = 0;
++        for (uint32_t j = 0; j < 4; ++j) {
++          int32_t fixed = int16_t(uint16_t(clear_value >> (j * 16)));
++          float value =
++              float(std::max(fixed, int32_t(-32767))) * (32.0f / 32767.0f);
++          converted |= uint64_t(Fixed16ClearFloatToHalf(value)) << (j * 16);
++        }
++        clear_value = converted;
++      }
+       if (dest_rt_key.is_depth) {
+         resolve_clear_attachment.aspectMask =
+             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
+index f23a3ab..47474fa 100644
+--- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
++++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
+@@ -142,12 +142,18 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
+   bool IsFixedRG16TruncatedToMinus1To1() const {
+     // TODO(Triang3l): Not float16 condition.
+     return GetPath() == Path::kHostRenderTargets &&
+-           !cvars::snorm16_render_target_full_range;
++           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
+   }
+   bool IsFixedRGBA16TruncatedToMinus1To1() const {
+     // TODO(Triang3l): Not float16 condition.
+     return GetPath() == Path::kHostRenderTargets &&
+-           !cvars::snorm16_render_target_full_range;
++           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
++  }
++
++  // 16_16[_16_16] stored as R16G16[B16A16]_SFLOAT: no range remapping needed.
++  bool IsFixed16AsFloat() const {
++    return GetPath() == Path::kHostRenderTargets &&
++           cvars::fixed16_render_target_as_float;
+   }
+ 
+   bool depth_unorm24_vulkan_format_supported() const {
 diff --git a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc b/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
-index c52875ec6..95abf10fb 100644
+index c52875e..95abf10 100644
 --- a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
 +++ b/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
 @@ -675,6 +675,13 @@ VulkanTextureCache::SamplerParameters VulkanTextureCache::GetSamplerParameters(
@@ -25105,7 +25249,7 @@ index c52875ec6..95abf10fb 100644
    parameters.mip_base_map = mip_filter == xenos::TextureFilter::kBaseMap;
  
 diff --git a/src/xenia/ui/d3d12/d3d12_api.h b/src/xenia/ui/d3d12/d3d12_api.h
-index 98eb495da..3803cb13d 100644
+index 98eb495..3803cb1 100644
 --- a/src/xenia/ui/d3d12/d3d12_api.h
 +++ b/src/xenia/ui/d3d12/d3d12_api.h
 @@ -31,6 +31,12 @@
@@ -25122,7 +25266,7 @@ index 98eb495da..3803cb13d 100644
  
  #endif  // XENIA_UI_D3D12_D3D12_API_H_
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.cc b/src/xenia/ui/d3d12/d3d12_presenter.cc
-index 337cbd922..2dd0d7bb5 100644
+index 337cbd9..2dd0d7b 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.cc
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.cc
 @@ -21,6 +21,9 @@
@@ -25196,7 +25340,7 @@ index 337cbd922..2dd0d7bb5 100644
        }
      }
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.h b/src/xenia/ui/d3d12/d3d12_presenter.h
-index a02a7e5b6..1e2efdf02 100644
+index a02a7e5..1e2efdf 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.h
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.h
 @@ -102,6 +102,10 @@ class D3D12Presenter final : public Presenter {
@@ -25233,7 +25377,7 @@ index a02a7e5b6..1e2efdf02 100644
          assert_unhandled_case(effect);
          return kGuestOutputPaintRootSignatureCount;
 diff --git a/src/xenia/ui/d3d12/d3d12_provider.cc b/src/xenia/ui/d3d12/d3d12_provider.cc
-index 287b64cb8..b25a89396 100644
+index 287b64c..b25a893 100644
 --- a/src/xenia/ui/d3d12/d3d12_provider.cc
 +++ b/src/xenia/ui/d3d12/d3d12_provider.cc
 @@ -18,6 +18,10 @@
@@ -25296,7 +25440,7 @@ index 287b64cb8..b25a89396 100644
  
 diff --git a/src/xenia/ui/d3d12/nd_nis.h b/src/xenia/ui/d3d12/nd_nis.h
 new file mode 100644
-index 000000000..3b0864225
+index 0000000..3b08642
 --- /dev/null
 +++ b/src/xenia/ui/d3d12/nd_nis.h
 @@ -0,0 +1,450 @@
@@ -25751,7 +25895,7 @@ index 000000000..3b0864225
 +
 +#endif  // XENIA_UI_D3D12_WET_NIS_H_
 diff --git a/src/xenia/ui/presenter.cc b/src/xenia/ui/presenter.cc
-index ab28ca4b4..7a74de455 100644
+index ab28ca4..7a74de4 100644
 --- a/src/xenia/ui/presenter.cc
 +++ b/src/xenia/ui/presenter.cc
 @@ -10,6 +10,7 @@
@@ -25861,7 +26005,7 @@ index ab28ca4b4..7a74de455 100644
           ffx_last_size.second < output_height_clamped)) {
        // AMD FidelityFX Super Resolution - upsample along at least one axis.
 diff --git a/src/xenia/ui/presenter.h b/src/xenia/ui/presenter.h
-index b1d38224e..97856cd16 100644
+index b1d3822..97856cd 100644
 --- a/src/xenia/ui/presenter.h
 +++ b/src/xenia/ui/presenter.h
 @@ -201,6 +201,10 @@ class Presenter {
@@ -25922,7 +26066,7 @@ index b1d38224e..97856cd16 100644
      kCount,
    };
 diff --git a/src/xenia/ui/window_win.cc b/src/xenia/ui/window_win.cc
-index f2458b69d..dda682882 100644
+index f2458b6..dda6828 100644
 --- a/src/xenia/ui/window_win.cc
 +++ b/src/xenia/ui/window_win.cc
 @@ -1047,7 +1047,8 @@ LRESULT Win32Window::WndProc(HWND hWnd, UINT message, WPARAM wParam,
@@ -25946,7 +26090,7 @@ index f2458b69d..dda682882 100644
  
      case WM_DPICHANGED: {
 diff --git a/src/xenia/ui/windowed_app_context_win.cc b/src/xenia/ui/windowed_app_context_win.cc
-index afee1a44f..cfd35d661 100644
+index afee1a4..cfd35d6 100644
 --- a/src/xenia/ui/windowed_app_context_win.cc
 +++ b/src/xenia/ui/windowed_app_context_win.cc
 @@ -39,30 +39,25 @@ bool Win32WindowedAppContext::Initialize() {
@@ -25985,118 +26129,3 @@ index afee1a44f..cfd35d661 100644
    }
  
    // Create the message-only window for executing pending functions - using a
-diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-index 4ae8ee266..81a8a0f5b 100644
---- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-+++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-@@ -59,6 +59,26 @@ namespace xe {
- namespace gpu {
- namespace vulkan {
- 
-+// Round-to-nearest float to IEEE half for 16_16[_16_16] clear values.
-+static uint16_t Fixed16ClearFloatToHalf(float value) {
-+  uint32_t f;
-+  std::memcpy(&f, &value, sizeof(f));
-+  uint32_t sign = (f >> 16) & 0x8000;
-+  int32_t exponent = int32_t((f >> 23) & 0xFF) - 127 + 15;
-+  uint32_t mantissa = f & 0x7FFFFF;
-+  if (exponent <= 0) {
-+    return uint16_t(sign);
-+  }
-+  if (exponent >= 31) {
-+    return uint16_t(sign | 0x7BFF);
-+  }
-+  uint32_t half = sign | (uint32_t(exponent) << 10) | (mantissa >> 13);
-+  if (mantissa & 0x1000) {
-+    ++half;
-+  }
-+  return uint16_t(half);
-+}
-+
- // Generated with `xb buildshaders`.
- namespace shaders {
- #include "xenia/gpu/shaders/bytecode/vulkan_spirv/host_depth_store_1xmsaa_cs.h"
-@@ -1046,6 +1066,19 @@ bool VulkanRenderTargetCache::Resolve(const Memory& memory,
-           IsFixedRGBA16TruncatedToMinus1To1(), resolve_info)) {
-     return false;
-   }
-+  // 16_16[_16_16] host render targets hold 16-bit floats: decode the dumped
-+  // EDRAM data as floats, so the copy converts it to the guest format.
-+  if (IsFixed16AsFloat() && !resolve_info.IsCopyingDepth()) {
-+    auto edram_format =
-+        xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format);
-+    if (edram_format == xenos::ColorRenderTargetFormat::k_16_16) {
-+      resolve_info.color_edram_info.format =
-+          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_FLOAT);
-+    } else if (edram_format == xenos::ColorRenderTargetFormat::k_16_16_16_16) {
-+      resolve_info.color_edram_info.format =
-+          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT);
-+    }
-+  }
- 
-   // Nothing to copy/clear.
-   if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
-@@ -1591,12 +1624,14 @@ VkFormat VulkanRenderTargetCache::GetColorVulkanFormat(
-       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
-       // likely) - possibly on render target gathering, treating them entirely
-       // as float16.
--      return VK_FORMAT_R16G16_SNORM;
-+      return IsFixed16AsFloat() ? VK_FORMAT_R16G16_SFLOAT
-+                                : VK_FORMAT_R16G16_SNORM;
-     case xenos::ColorRenderTargetFormat::k_16_16_16_16:
-       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
-       // likely) - possibly on render target gathering, treating them entirely
-       // as float16.
--      return VK_FORMAT_R16G16B16A16_SNORM;
-+      return IsFixed16AsFloat() ? VK_FORMAT_R16G16B16A16_SFLOAT
-+                                : VK_FORMAT_R16G16B16A16_SNORM;
-     case xenos::ColorRenderTargetFormat::k_16_16_FLOAT:
-       return VK_FORMAT_R16G16_SFLOAT;
-     case xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT:
-@@ -5284,6 +5319,21 @@ void VulkanRenderTargetCache::PerformTransfersAndResolveClears(
-       std::memset(&resolve_clear_attachment.clearValue, 0,
-                   sizeof(resolve_clear_attachment.clearValue));
-       uint64_t clear_value = render_target_resolve_clear_values[i];
-+      if (IsFixed16AsFloat() && !dest_rt_key.is_depth &&
-+          (dest_rt_key.GetColorFormat() ==
-+               xenos::ColorRenderTargetFormat::k_16_16 ||
-+           dest_rt_key.GetColorFormat() ==
-+               xenos::ColorRenderTargetFormat::k_16_16_16_16)) {
-+        // Guest -32...32 fixed-point clear value to host 16-bit floats.
-+        uint64_t converted = 0;
-+        for (uint32_t j = 0; j < 4; ++j) {
-+          int32_t fixed = int16_t(uint16_t(clear_value >> (j * 16)));
-+          float value =
-+              float(std::max(fixed, int32_t(-32767))) * (32.0f / 32767.0f);
-+          converted |= uint64_t(Fixed16ClearFloatToHalf(value)) << (j * 16);
-+        }
-+        clear_value = converted;
-+      }
-       if (dest_rt_key.is_depth) {
-         resolve_clear_attachment.aspectMask =
-             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-index f23a3abc4..47474faec 100644
---- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-+++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-@@ -142,12 +142,18 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
-   bool IsFixedRG16TruncatedToMinus1To1() const {
-     // TODO(Triang3l): Not float16 condition.
-     return GetPath() == Path::kHostRenderTargets &&
--           !cvars::snorm16_render_target_full_range;
-+           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
-   }
-   bool IsFixedRGBA16TruncatedToMinus1To1() const {
-     // TODO(Triang3l): Not float16 condition.
-     return GetPath() == Path::kHostRenderTargets &&
--           !cvars::snorm16_render_target_full_range;
-+           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
-+  }
-+
-+  // 16_16[_16_16] stored as R16G16[B16A16]_SFLOAT: no range remapping needed.
-+  bool IsFixed16AsFloat() const {
-+    return GetPath() == Path::kHostRenderTargets &&
-+           cvars::fixed16_render_target_as_float;
-   }
- 
-   bool depth_unorm24_vulkan_format_supported() const {
