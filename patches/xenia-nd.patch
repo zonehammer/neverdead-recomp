@@ -3568,7 +3568,7 @@ index 8f6087b05..47c87eec0 100644
  
  static void set_name(HANDLE thread, const std::string_view name) {
 diff --git a/src/xenia/gpu/command_processor.cc b/src/xenia/gpu/command_processor.cc
-index ce08d19bd..8d8962462 100644
+index ce08d19bd..702834677 100644
 --- a/src/xenia/gpu/command_processor.cc
 +++ b/src/xenia/gpu/command_processor.cc
 @@ -9,6 +9,15 @@
@@ -4041,7 +4041,7 @@ index ce08d19bd..8d8962462 100644
        break;
      case PM4_DRAW_INDX:
        result = ExecutePacketType3_DRAW_INDX(reader, packet, count);
-@@ -932,11 +1331,46 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
+@@ -932,11 +1331,49 @@ bool CommandProcessor::ExecutePacketType3_XE_SWAP(RingBuffer* reader,
    uint32_t frontbuffer_ptr = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_width = reader->ReadAndSwap<uint32_t>();
    uint32_t frontbuffer_height = reader->ReadAndSwap<uint32_t>();
@@ -4067,7 +4067,10 @@ index ce08d19bd..8d8962462 100644
 +  }
  
    IssueSwap(frontbuffer_ptr, frontbuffer_width, frontbuffer_height);
- 
++#if XE_WET_RUNTIME
++  ShNoteSwap();
++#endif
++
 +  if (swap_fetch) {
 +    // Through WriteRegister so the backends see fetch constant 0 change back
 +    // (texture bindings, constant buffers).
@@ -4075,7 +4078,7 @@ index ce08d19bd..8d8962462 100644
 +      WriteRegister(XE_GPU_REG_SHADER_CONSTANT_FETCH_00_0 + i, saved_fetch[i]);
 +    }
 +  }
-+
+ 
    ++counter_;
 +#if XE_WET_RUNTIME
 +  ++nd_swap_count_;
@@ -4089,7 +4092,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -974,7 +1408,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -974,7 +1411,24 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
                  : register_file_->values[poll_reg_addr];
  
    bool matched = false;
@@ -4114,7 +4117,7 @@ index ce08d19bd..8d8962462 100644
      uint32_t value = value_ref;
      if (is_memory) {
        trace_writer_.WriteMemoryRead(CpuToGpu(poll_reg_addr & ~uint32_t(0x3)),
-@@ -1013,16 +1464,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1013,16 +1467,31 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
          matched = true;
          break;
      }
@@ -4146,7 +4149,7 @@ index ce08d19bd..8d8962462 100644
          xe::threading::SyncMemory();
          ReturnFromWait();
  
-@@ -1035,6 +1501,17 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
+@@ -1035,6 +1504,17 @@ bool CommandProcessor::ExecutePacketType3_WAIT_REG_MEM(RingBuffer* reader,
        }
      }
    } while (!matched);
@@ -4164,7 +4167,7 @@ index ce08d19bd..8d8962462 100644
  
    return true;
  }
-@@ -1271,7 +1748,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
+@@ -1271,7 +1751,27 @@ bool CommandProcessor::ExecutePacketType3_EVENT_WRITE_ZPD(RingBuffer* reader,
      // Older versions of D3D also checks for ZFail (4D5307D5).
      bool is_end_via_z_fail = pSampleCounts->ZFail_A == kQueryFinished &&
                               pSampleCounts->ZFail_B == kQueryFinished;
@@ -4192,7 +4195,7 @@ index ce08d19bd..8d8962462 100644
      if (is_end_via_z_pass || is_end_via_z_fail) {
        pSampleCounts->ZPass_A = fake_sample_count;
        pSampleCounts->Total_A = fake_sample_count;
-@@ -1455,10 +1952,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
+@@ -1455,10 +1955,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT(RingBuffer* reader,
        reader->AdvanceRead((count - 1) * sizeof(uint32_t));
        return true;
    }
@@ -4207,7 +4210,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1467,10 +1968,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
+@@ -1467,10 +1971,14 @@ bool CommandProcessor::ExecutePacketType3_SET_CONSTANT2(RingBuffer* reader,
                                                          uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -4222,7 +4225,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1506,11 +2011,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
+@@ -1506,11 +2014,20 @@ bool CommandProcessor::ExecutePacketType3_LOAD_ALU_CONSTANT(RingBuffer* reader,
        return true;
    }
    trace_writer_.WriteMemoryRead(CpuToGpu(address), size_dwords * 4);
@@ -4243,7 +4246,7 @@ index ce08d19bd..8d8962462 100644
    return true;
  }
  
-@@ -1518,10 +2032,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
+@@ -1518,10 +2035,14 @@ bool CommandProcessor::ExecutePacketType3_SET_SHADER_CONSTANTS(
      RingBuffer* reader, uint32_t packet, uint32_t count) {
    uint32_t offset_type = reader->ReadAndSwap<uint32_t>();
    uint32_t index = offset_type & 0xFFFF;
@@ -24005,7 +24008,7 @@ index 64ee66b9b..333861899 100644
  
    // - Endian swap the words.
 diff --git a/src/xenia/gpu/graphics_system.cc b/src/xenia/gpu/graphics_system.cc
-index aa96166ef..f4ec09fea 100644
+index aa96166ef..2242a38b5 100644
 --- a/src/xenia/gpu/graphics_system.cc
 +++ b/src/xenia/gpu/graphics_system.cc
 @@ -9,6 +9,12 @@
@@ -24031,7 +24034,7 @@ index aa96166ef..f4ec09fea 100644
  #include "xenia/gpu/gpu_flags.h"
  #include "xenia/ui/graphics_provider.h"
  #include "xenia/ui/window.h"
-@@ -36,6 +45,56 @@ DEFINE_bool(
+@@ -36,6 +45,74 @@ DEFINE_bool(
  namespace xe {
  namespace gpu {
  
@@ -24041,6 +24044,8 @@ index aa96166ef..f4ec09fea 100644
 +std::atomic<uint32_t> nd_early_vblanks{0};
 +std::atomic<uint64_t> nd_gpu_time_us[8] = {};
 +std::atomic<uint64_t> nd_gpu_frames{0};
++std::atomic<uint32_t> nd_flip_interval_ms[64] = {};
++std::atomic<uint32_t> nd_swap_interval_ms[64] = {};
 +namespace {
 +std::mutex nd_vblank_mutex;
 +std::condition_variable nd_vblank_cv;
@@ -24060,10 +24065,26 @@ index aa96166ef..f4ec09fea 100644
 +}
 +}  // namespace
 +
++void ShNoteSwap() {
++  static std::atomic<int64_t> last_swap_ns{0};
++  int64_t now = ShNowNs();
++  int64_t last = last_swap_ns.exchange(now);
++  if (last) {
++    int64_t ms = (now - last + 500000) / 1000000;
++    nd_swap_interval_ms[std::min<int64_t>(ms, 63)].fetch_add(
++        1, std::memory_order_relaxed);
++  }
++}
++
 +void ShCpFlipWait(bool done) {
 +  int64_t now = ShNowNs();
 +  if (done) {
-+    nd_last_flip_ns = now;
++    int64_t last = nd_last_flip_ns.exchange(now);
++    if (last) {
++      int64_t ms = (now - last + 500000) / 1000000;
++      nd_flip_interval_ms[std::min<int64_t>(ms, 63)].fetch_add(
++          1, std::memory_order_relaxed);
++    }
 +    return;
 +  }
 +  if (!nd_adaptive_vblank.load(std::memory_order_relaxed)) {
@@ -24088,7 +24109,7 @@ index aa96166ef..f4ec09fea 100644
  // Nvidia Optimus/AMD PowerXpress support.
  // These exports force the process to trigger the discrete GPU in multi-GPU
  // systems.
-@@ -98,6 +157,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
+@@ -98,6 +175,75 @@ X_STATUS GraphicsSystem::Setup(cpu::Processor* processor,
    vsync_worker_running_ = true;
    vsync_worker_thread_ = kernel::object_ref<kernel::XHostThread>(
        new kernel::XHostThread(kernel_state_, 128 * 1024, 0, [this]() {
@@ -24165,10 +24186,10 @@ index aa96166ef..f4ec09fea 100644
          uint64_t last_frame_time = Clock::QueryGuestTickCount();
          while (vsync_worker_running_) {
 diff --git a/src/xenia/gpu/graphics_system.h b/src/xenia/gpu/graphics_system.h
-index 8994b20bc..33ac7ba99 100644
+index 8994b20bc..fa89918c1 100644
 --- a/src/xenia/gpu/graphics_system.h
 +++ b/src/xenia/gpu/graphics_system.h
-@@ -34,6 +34,23 @@ class Emulator;
+@@ -34,6 +34,31 @@ class Emulator;
  namespace xe {
  namespace gpu {
  
@@ -24187,6 +24208,14 @@ index 8994b20bc..33ac7ba99 100644
 +extern std::atomic<uint64_t> nd_gpu_time_us[8];
 +extern std::atomic<uint64_t> nd_gpu_frames;
 +void ShCpFlipWait(bool done);
++// Frame pacing: the time between the command processor's flips (when each
++// frame is handed to the screen), in 1 ms bins (the last bin is 63 ms and
++// longer), counted since the start.
++extern std::atomic<uint32_t> nd_flip_interval_ms[64];
++// The same for the swaps themselves (each new frame given to the host's
++// presentation, IssueSwap).
++extern std::atomic<uint32_t> nd_swap_interval_ms[64];
++void ShNoteSwap();
 +#endif
 +
  class CommandProcessor;
@@ -25086,6 +25115,121 @@ index 7df306c12..3bb3c0eda 100644
        // Remap from -32...32 to -1...1 by dividing the output values by 32,
        // losing blending correctness, but getting the full range.
        color_exp_bias -= 5;
+diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
+index 4ae8ee266..81a8a0f5b 100644
+--- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
++++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
+@@ -59,6 +59,26 @@ namespace xe {
+ namespace gpu {
+ namespace vulkan {
+ 
++// Round-to-nearest float to IEEE half for 16_16[_16_16] clear values.
++static uint16_t Fixed16ClearFloatToHalf(float value) {
++  uint32_t f;
++  std::memcpy(&f, &value, sizeof(f));
++  uint32_t sign = (f >> 16) & 0x8000;
++  int32_t exponent = int32_t((f >> 23) & 0xFF) - 127 + 15;
++  uint32_t mantissa = f & 0x7FFFFF;
++  if (exponent <= 0) {
++    return uint16_t(sign);
++  }
++  if (exponent >= 31) {
++    return uint16_t(sign | 0x7BFF);
++  }
++  uint32_t half = sign | (uint32_t(exponent) << 10) | (mantissa >> 13);
++  if (mantissa & 0x1000) {
++    ++half;
++  }
++  return uint16_t(half);
++}
++
+ // Generated with `xb buildshaders`.
+ namespace shaders {
+ #include "xenia/gpu/shaders/bytecode/vulkan_spirv/host_depth_store_1xmsaa_cs.h"
+@@ -1046,6 +1066,19 @@ bool VulkanRenderTargetCache::Resolve(const Memory& memory,
+           IsFixedRGBA16TruncatedToMinus1To1(), resolve_info)) {
+     return false;
+   }
++  // 16_16[_16_16] host render targets hold 16-bit floats: decode the dumped
++  // EDRAM data as floats, so the copy converts it to the guest format.
++  if (IsFixed16AsFloat() && !resolve_info.IsCopyingDepth()) {
++    auto edram_format =
++        xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format);
++    if (edram_format == xenos::ColorRenderTargetFormat::k_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_FLOAT);
++    } else if (edram_format == xenos::ColorRenderTargetFormat::k_16_16_16_16) {
++      resolve_info.color_edram_info.format =
++          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT);
++    }
++  }
+ 
+   // Nothing to copy/clear.
+   if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
+@@ -1591,12 +1624,14 @@ VkFormat VulkanRenderTargetCache::GetColorVulkanFormat(
+       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
+       // likely) - possibly on render target gathering, treating them entirely
+       // as float16.
+-      return VK_FORMAT_R16G16_SNORM;
++      return IsFixed16AsFloat() ? VK_FORMAT_R16G16_SFLOAT
++                                : VK_FORMAT_R16G16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16:
+       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
+       // likely) - possibly on render target gathering, treating them entirely
+       // as float16.
+-      return VK_FORMAT_R16G16B16A16_SNORM;
++      return IsFixed16AsFloat() ? VK_FORMAT_R16G16B16A16_SFLOAT
++                                : VK_FORMAT_R16G16B16A16_SNORM;
+     case xenos::ColorRenderTargetFormat::k_16_16_FLOAT:
+       return VK_FORMAT_R16G16_SFLOAT;
+     case xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT:
+@@ -5284,6 +5319,21 @@ void VulkanRenderTargetCache::PerformTransfersAndResolveClears(
+       std::memset(&resolve_clear_attachment.clearValue, 0,
+                   sizeof(resolve_clear_attachment.clearValue));
+       uint64_t clear_value = render_target_resolve_clear_values[i];
++      if (IsFixed16AsFloat() && !dest_rt_key.is_depth &&
++          (dest_rt_key.GetColorFormat() ==
++               xenos::ColorRenderTargetFormat::k_16_16 ||
++           dest_rt_key.GetColorFormat() ==
++               xenos::ColorRenderTargetFormat::k_16_16_16_16)) {
++        // Guest -32...32 fixed-point clear value to host 16-bit floats.
++        uint64_t converted = 0;
++        for (uint32_t j = 0; j < 4; ++j) {
++          int32_t fixed = int16_t(uint16_t(clear_value >> (j * 16)));
++          float value =
++              float(std::max(fixed, int32_t(-32767))) * (32.0f / 32767.0f);
++          converted |= uint64_t(Fixed16ClearFloatToHalf(value)) << (j * 16);
++        }
++        clear_value = converted;
++      }
+       if (dest_rt_key.is_depth) {
+         resolve_clear_attachment.aspectMask =
+             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
+diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
+index f23a3abc4..47474faec 100644
+--- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
++++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
+@@ -142,12 +142,18 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
+   bool IsFixedRG16TruncatedToMinus1To1() const {
+     // TODO(Triang3l): Not float16 condition.
+     return GetPath() == Path::kHostRenderTargets &&
+-           !cvars::snorm16_render_target_full_range;
++           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
+   }
+   bool IsFixedRGBA16TruncatedToMinus1To1() const {
+     // TODO(Triang3l): Not float16 condition.
+     return GetPath() == Path::kHostRenderTargets &&
+-           !cvars::snorm16_render_target_full_range;
++           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
++  }
++
++  // 16_16[_16_16] stored as R16G16[B16A16]_SFLOAT: no range remapping needed.
++  bool IsFixed16AsFloat() const {
++    return GetPath() == Path::kHostRenderTargets &&
++           cvars::fixed16_render_target_as_float;
+   }
+ 
+   bool depth_unorm24_vulkan_format_supported() const {
 diff --git a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc b/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
 index c52875ec6..95abf10fb 100644
 --- a/src/xenia/gpu/vulkan/vulkan_texture_cache.cc
@@ -25122,7 +25266,7 @@ index 98eb495da..3803cb13d 100644
  
  #endif  // XENIA_UI_D3D12_D3D12_API_H_
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.cc b/src/xenia/ui/d3d12/d3d12_presenter.cc
-index 337cbd922..2dd0d7bb5 100644
+index 337cbd922..74e1eb9d6 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.cc
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.cc
 @@ -21,6 +21,9 @@
@@ -25135,7 +25279,98 @@ index 337cbd922..2dd0d7bb5 100644
  #include "xenia/ui/surface_win.h"
  
  DEFINE_bool(
-@@ -892,6 +895,12 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(
+@@ -250,9 +253,15 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
+         SUCCEEDED(paint_context_.swap_chain->ResizeBuffers(
+             0, UINT(new_swap_chain_width), UINT(new_swap_chain_height),
+             DXGI_FORMAT_UNKNOWN,
+-            paint_context_.swap_chain_allows_tearing
+-                ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
+-                : 0));
++            (paint_context_.swap_chain_allows_tearing
++                 ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING
++                 : 0)
++#if XE_WET_RUNTIME
++                | (paint_context_.swap_chain_latency_waitable
++                       ? DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT
++                       : 0)
++#endif
++                ));
+     if (swap_chain_resized) {
+       for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+         if (FAILED(paint_context_.swap_chain->GetBuffer(
+@@ -303,6 +312,14 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
+       // rate.
+       swap_chain_desc.Flags |= DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+     }
++#if XE_WET_RUNTIME
++    // V-Sync on: a latency waitable object, so frame pacing (present interval
++    // N) can keep the queue short instead of blocking in Present.
++    else {
++      swap_chain_desc.Flags |=
++          DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
++    }
++#endif
+     IDXGIFactory2* dxgi_factory = provider_.GetDXGIFactory();
+     ID3D12CommandQueue* direct_queue = provider_.GetDirectQueue();
+     Microsoft::WRL::ComPtr<IDXGISwapChain1> swap_chain_1;
+@@ -345,6 +362,16 @@ D3D12Presenter::ConnectOrReconnectPaintingToSurfaceFromUIThread(
+     paint_context_.swap_chain_height = new_swap_chain_height;
+     paint_context_.swap_chain_allows_tearing =
+         (swap_chain_desc.Flags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
++#if XE_WET_RUNTIME
++    if (swap_chain_desc.Flags &
++        DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT) {
++      // One frame on screen and one waiting: enough to absorb a few ms of
++      // jitter at a fixed present interval, without piling up latency.
++      paint_context_.swap_chain->SetMaximumFrameLatency(2);
++      paint_context_.swap_chain_latency_waitable =
++          paint_context_.swap_chain->GetFrameLatencyWaitableObject();
++    }
++#endif
+     for (uint32_t i = 0; i < PaintContext::kSwapChainBufferCount; ++i) {
+       if (FAILED(paint_context_.swap_chain->GetBuffer(
+               i, IID_PPV_ARGS(&paint_context_.swap_chain_buffers[i])))) {
+@@ -456,11 +483,39 @@ void D3D12Presenter::PaintContext::DestroySwapChain() {
+     swap_chain_buffer_ref.Reset();
+   }
+   swap_chain.Reset();
++#if XE_WET_RUNTIME
++  if (swap_chain_latency_waitable) {
++    CloseHandle(swap_chain_latency_waitable);
++    swap_chain_latency_waitable = nullptr;
++  }
++#endif
+   swap_chain_allows_tearing = false;
+   swap_chain_height = 0;
+   swap_chain_width = 0;
+ }
+ 
++#if XE_WET_RUNTIME
++bool D3D12Presenter::NdPresentQueueHasRoom() {
++  HANDLE waitable = paint_context_.swap_chain_latency_waitable;
++  if (!waitable) {
++    return true;
++  }
++  auto now = std::chrono::steady_clock::now();
++  if (WaitForSingleObject(waitable, 0) == WAIT_OBJECT_0) {
++    paint_context_.swap_chain_latency_last_room = now;
++    return true;
++  }
++  // Never stall the window for good if a signal went missing (a paint that
++  // took the room but presented nothing).
++  if (now - paint_context_.swap_chain_latency_last_room >
++      std::chrono::milliseconds(200)) {
++    paint_context_.swap_chain_latency_last_room = now;
++    return true;
++  }
++  return false;
++}
++
++#endif
+ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(
+     bool execute_ui_drawers) {
+   // Begin the command list with the command allocator not currently potentially
+@@ -892,6 +947,12 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(
            default:
              break;
          }
@@ -25148,7 +25383,33 @@ index 337cbd922..2dd0d7bb5 100644
          if (effect_constants_size) {
            command_list->SetGraphicsRoot32BitConstants(
                UINT(GuestOutputPaintRootParameter::kEffectConstants),
-@@ -1365,6 +1374,20 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
+@@ -1084,10 +1145,25 @@ Presenter::PaintResult D3D12Presenter::PaintAndPresentImpl(
+   // fullscreen is ever used in, the allow tearing flag must not be passed in
+   // fullscreen, but DXGI fullscreen is largely unneeded with the flip
+   // presentation model used in Direct3D 12).
++#if XE_WET_RUNTIME
++  // Frame pacing: show the frame for exactly N refreshes (see
++  // nd_present_interval). Not with the tearing flag, which needs interval 0.
++  uint32_t nd_interval = std::min<uint32_t>(
++      xe::ui::nd_present_interval.load(std::memory_order_relaxed), 4);
++  HRESULT present_result =
++      nd_interval
++          ? paint_context_.swap_chain->Present(nd_interval, 0)
++          : paint_context_.swap_chain->Present(
++                0, DXGI_PRESENT_RESTART |
++                       (paint_context_.swap_chain_allows_tearing
++                            ? DXGI_PRESENT_ALLOW_TEARING
++                            : 0));
++#else
+   HRESULT present_result = paint_context_.swap_chain->Present(
+       0, DXGI_PRESENT_RESTART | (paint_context_.swap_chain_allows_tearing
+                                      ? DXGI_PRESENT_ALLOW_TEARING
+                                      : 0));
++#endif
+   // Even if presentation has failed, work might have been enqueued anyway
+   // internally before the failure according to Jesse Natalie from the DirectX
+   // Discord server.
+@@ -1365,6 +1441,20 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
          guest_output_paint_pipeline_desc.PS.BytecodeLength =
              sizeof(shaders::guest_output_ffx_fsr_rcas_dither_ps);
          break;
@@ -25169,7 +25430,7 @@ index 337cbd922..2dd0d7bb5 100644
        default:
          // Not supported by this implementation.
          continue;
-@@ -1383,6 +1406,12 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
+@@ -1383,6 +1473,12 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
              "D3D12Presenter: Failed to create the guest output painting "
              "pipeline for effect {} writing to an intermediate texture",
              i);
@@ -25182,7 +25443,7 @@ index 337cbd922..2dd0d7bb5 100644
          return false;
        }
      }
-@@ -1395,6 +1424,12 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
+@@ -1395,6 +1491,12 @@ bool D3D12Presenter::InitializeSurfaceIndependent() {
              "D3D12Presenter: Failed to create the guest output painting "
              "pipeline for effect {} writing to a swap chain buffer",
              i);
@@ -25196,10 +25457,18 @@ index 337cbd922..2dd0d7bb5 100644
        }
      }
 diff --git a/src/xenia/ui/d3d12/d3d12_presenter.h b/src/xenia/ui/d3d12/d3d12_presenter.h
-index a02a7e5b6..1e2efdf02 100644
+index a02a7e5b6..ac075ab7f 100644
 --- a/src/xenia/ui/d3d12/d3d12_presenter.h
 +++ b/src/xenia/ui/d3d12/d3d12_presenter.h
-@@ -102,6 +102,10 @@ class D3D12Presenter final : public Presenter {
+@@ -11,6 +11,7 @@
+ #define XENIA_UI_D3D12_D3D12_PRESENTER_H_
+ 
+ #include <array>
++#include <chrono>
+ #include <cstdint>
+ #include <memory>
+ #include <utility>
+@@ -102,6 +103,10 @@ class D3D12Presenter final : public Presenter {
  
    bool CaptureGuestOutput(RawImage& image_out) override;
  
@@ -25210,8 +25479,13 @@ index a02a7e5b6..1e2efdf02 100644
    void AwaitUISubmissionCompletionFromUIThread(uint64_t submission_index) {
      ui_completion_timeline_->AwaitSubmissionAndUpdateCompleted(
          submission_index);
-@@ -123,6 +127,9 @@ class D3D12Presenter final : public Presenter {
+@@ -121,8 +126,14 @@ class D3D12Presenter final : public Presenter {
+       bool& is_8bpc_out) override;
+ 
    PaintResult PaintAndPresentImpl(bool execute_ui_drawers) override;
++#if XE_WET_RUNTIME
++  bool NdPresentQueueHasRoom() override;
++#endif
  
   private:
 +#if XE_WET_RUNTIME
@@ -25220,7 +25494,7 @@ index a02a7e5b6..1e2efdf02 100644
    struct GuestOutputPaintRectangleConstants {
      union {
        struct {
-@@ -175,6 +182,11 @@ class D3D12Presenter final : public Presenter {
+@@ -175,6 +186,11 @@ class D3D12Presenter final : public Presenter {
        case GuestOutputPaintEffect::kFsrRcas:
        case GuestOutputPaintEffect::kFsrRcasDither:
          return kGuestOutputPaintRootSignatureIndexFsrRcas;
@@ -25232,6 +25506,19 @@ index a02a7e5b6..1e2efdf02 100644
        default:
          assert_unhandled_case(effect);
          return kGuestOutputPaintRootSignatureCount;
+@@ -280,6 +296,12 @@ class D3D12Presenter final : public Presenter {
+     uint32_t swap_chain_height = 0;
+     bool swap_chain_allows_tearing = false;
+     Microsoft::WRL::ComPtr<IDXGISwapChain3> swap_chain;
++#if XE_WET_RUNTIME
++    // Frame latency waitable object (swap chains without tearing): signalled
++    // while the present queue has room, at most 2 frames queued.
++    HANDLE swap_chain_latency_waitable = nullptr;
++    std::chrono::steady_clock::time_point swap_chain_latency_last_room{};
++#endif
+     std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kSwapChainBufferCount>
+         swap_chain_buffers;
+   };
 diff --git a/src/xenia/ui/d3d12/d3d12_provider.cc b/src/xenia/ui/d3d12/d3d12_provider.cc
 index 287b64cb8..b25a89396 100644
 --- a/src/xenia/ui/d3d12/d3d12_provider.cc
@@ -25751,7 +26038,7 @@ index 000000000..3b0864225
 +
 +#endif  // XENIA_UI_D3D12_WET_NIS_H_
 diff --git a/src/xenia/ui/presenter.cc b/src/xenia/ui/presenter.cc
-index ab28ca4b4..7a74de455 100644
+index ab28ca4b4..9f1b1828f 100644
 --- a/src/xenia/ui/presenter.cc
 +++ b/src/xenia/ui/presenter.cc
 @@ -10,6 +10,7 @@
@@ -25762,7 +26049,7 @@ index ab28ca4b4..7a74de455 100644
  #include <utility>
  
  #include "xenia/base/assert.h"
-@@ -71,6 +72,14 @@ DEFINE_int32(
+@@ -71,6 +72,17 @@ DEFINE_int32(
      "maintain aspect ratio without letterboxing or stretching.",
      "Display");
  
@@ -25771,13 +26058,55 @@ index ab28ca4b4..7a74de455 100644
 +namespace gpu {
 +extern void (*nd_log_hook)(const char* text);
 +}  // namespace gpu
++namespace ui {
++std::atomic<uint32_t> nd_present_interval{0};
++}  // namespace ui
 +}  // namespace xe
 +#endif
 +
  namespace xe {
  namespace ui {
  
-@@ -490,6 +499,13 @@ void Presenter::SetGuestOutputPaintConfigFromUIThread(
+@@ -249,6 +261,28 @@ void Presenter::PaintFromUIThread(bool force_paint) {
+   if (ui_thread_paint_requested_.exchange(false, std::memory_order_relaxed)) {
+     do_paint = true;
+   }
++#if XE_WET_RUNTIME
++  // Frame pacing: with a present interval, present only new guest frames (a
++  // repeat would hold the screen for another N refreshes), and only when the
++  // present queue has room (not to block this thread). A frame left waiting
++  // is painted at the next paint request (the window is repainted at a little
++  // above the vblank rate). Without new frames (loading, a stall) the window
++  // is still repainted every 50 ms for the UI.
++  if (do_paint && !force_paint &&
++      nd_present_interval.load(std::memory_order_relaxed) &&
++      surface_paint_connection_state_ ==
++          SurfacePaintConnectionState::kConnectedPaintable) {
++    uint32_t acquired_and_ready =
++        guest_output_mailbox_acquired_and_ready_.load(
++            std::memory_order_relaxed);
++    bool new_frame = (acquired_and_ready & 3) != (acquired_and_ready >> 2);
++    bool stale = std::chrono::steady_clock::now() - nd_last_paint_ >
++                 std::chrono::milliseconds(50);
++    if ((!new_frame && !stale) || !NdPresentQueueHasRoom()) {
++      do_paint = false;
++    }
++  }
++#endif
+   PaintResult paint_result = PaintResult::kNotPresented;
+   bool request_repaint_at_tick = false;
+   bool request_repaint_immediately = false;
+@@ -286,6 +320,9 @@ void Presenter::PaintFromUIThread(bool force_paint) {
+       WaitForUITickFromUIThread();
+ 
+       paint_result = PaintAndPresent(draw_ui);
++#if XE_WET_RUNTIME
++      nd_last_paint_ = std::chrono::steady_clock::now();
++#endif
+       if (surface_paint_connection_state_ ==
+           SurfacePaintConnectionState::kConnectedOutdated) {
+         // Request another PaintFromUIThread which will try to recover from the
+@@ -490,6 +527,13 @@ void Presenter::SetGuestOutputPaintConfigFromUIThread(
      modified = true;
      request_repaint = true;
    }
@@ -25791,7 +26120,7 @@ index ab28ca4b4..7a74de455 100644
    if (modified) {
      {
        std::unique_lock<std::mutex> config_lock(
-@@ -645,6 +661,26 @@ std::unique_lock<std::mutex> Presenter::ConsumeGuestOutput(
+@@ -645,6 +689,26 @@ std::unique_lock<std::mutex> Presenter::ConsumeGuestOutput(
        guest_output_properties_[mailbox_index];
    mailbox_index_or_max_if_inactive_out =
        properties.IsActive() ? mailbox_index : UINT32_MAX;
@@ -25818,7 +26147,7 @@ index ab28ca4b4..7a74de455 100644
    if (properties_out) {
      *properties_out = properties;
    }
-@@ -836,8 +872,30 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
+@@ -836,8 +900,30 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
    uint32_t output_width_clamped = std::min(output_width, max_rt_width);
    uint32_t output_height_clamped = std::min(output_height, max_rt_height);
  
@@ -25851,7 +26180,7 @@ index ab28ca4b4..7a74de455 100644
      // FidelityFX Super Resolution and Contrast Adaptive Sharpening only work
      // good for up to 2x2 upscaling due to the way they fetch texels.
      // CAS is primarily a sharpening filter, not an upscaling one (its upscaling
-@@ -859,7 +917,7 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
+@@ -859,7 +945,7 @@ Presenter::GuestOutputPaintFlow Presenter::GetGuestOutputPaintFlow(
        ffx_last_size.first = properties.frontbuffer_width;
        ffx_last_size.second = properties.frontbuffer_height;
      }
@@ -25861,10 +26190,34 @@ index ab28ca4b4..7a74de455 100644
           ffx_last_size.second < output_height_clamped)) {
        // AMD FidelityFX Super Resolution - upsample along at least one axis.
 diff --git a/src/xenia/ui/presenter.h b/src/xenia/ui/presenter.h
-index b1d38224e..97856cd16 100644
+index b1d38224e..db234df3e 100644
 --- a/src/xenia/ui/presenter.h
 +++ b/src/xenia/ui/presenter.h
-@@ -201,6 +201,10 @@ class Presenter {
+@@ -13,6 +13,7 @@
+ #include <algorithm>
+ #include <array>
+ #include <atomic>
++#include <chrono>
+ #include <climits>
+ #include <cmath>
+ #include <condition_variable>
+@@ -50,6 +51,15 @@ DECLARE_bool(present_render_pass_clear);
+ namespace xe {
+ namespace ui {
+ 
++#if XE_WET_RUNTIME
++// Frame pacing: 0 = present each frame at once (sync interval 0, the newest
++// frame wins at the next refresh). N = 1..4 = show every new guest frame for
++// exactly N refreshes of the display (vsync, sync interval N), set when the
++// frame rate cap divides the display's refresh rate (40 FPS at 120 Hz: 3), so
++// frames stay on screen for equal times instead of 2, 3 and 4 refreshes.
++extern std::atomic<uint32_t> nd_present_interval;
++#endif
++
+ class Presenter;
+ class Window;
+ class Win32Window;
+@@ -201,6 +211,10 @@ class Presenter {
        // AMD FidelityFX Super Resolution upsampling, Contrast Adaptive
        // Sharpening otherwise.
        kFsr,
@@ -25875,7 +26228,7 @@ index b1d38224e..97856cd16 100644
      };
  
      // This value is used as a lerp factor.
-@@ -270,6 +274,13 @@ class Presenter {
+@@ -270,6 +284,13 @@ class Presenter {
      bool GetDither() const { return dither_; }
      void SetDither(bool new_dither) { dither_ = new_dither; }
  
@@ -25889,7 +26242,7 @@ index b1d38224e..97856cd16 100644
     private:
      // Tools, rather than the emulator itself, must not allow overscan cutoff
      // and must use the kBilinear effect as the image must be as close to the
-@@ -280,6 +291,9 @@ class Presenter {
+@@ -280,6 +301,9 @@ class Presenter {
      uint32_t fsr_max_upsampling_passes_ = kFsrMaxUpscalingPassesMax;
      float fsr_sharpness_reduction_ = kFsrSharpnessReductionDefault;
      bool dither_ = false;
@@ -25899,7 +26252,7 @@ index b1d38224e..97856cd16 100644
    };
  
    Presenter(const Presenter& presenter) = delete;
-@@ -323,6 +337,11 @@ class Presenter {
+@@ -323,6 +347,11 @@ class Presenter {
    // multiple at the same time, and it should acquire the latest guest output
    // image via ConsumeGuestOutput.
    virtual bool CaptureGuestOutput(RawImage& image_out) = 0;
@@ -25911,7 +26264,7 @@ index b1d38224e..97856cd16 100644
    const GuestOutputPaintConfig& GetGuestOutputPaintConfigFromUIThread() const {
      return guest_output_paint_config_;
    }
-@@ -396,6 +415,9 @@ class Presenter {
+@@ -396,6 +425,9 @@ class Presenter {
      kFsrEasu,
      kFsrRcas,
      kFsrRcasDither,
@@ -25921,6 +26274,20 @@ index b1d38224e..97856cd16 100644
  
      kCount,
    };
+@@ -694,6 +726,13 @@ class Presenter {
+   // Call via PaintAndPresent.
+   virtual PaintResult PaintAndPresentImpl(bool execute_ui_drawers) = 0;
+ 
++#if XE_WET_RUNTIME
++  // Frame pacing (nd_present_interval): whether the host's present queue can
++  // take another frame now without the present call blocking.
++  virtual bool NdPresentQueueHasRoom() { return true; }
++  std::chrono::steady_clock::time_point nd_last_paint_{};
++#endif
++
+   // For calling from the painting implementations if requested.
+   void ExecuteUIDrawersFromUIThread(UIDrawContext& ui_draw_context);
+ 
 diff --git a/src/xenia/ui/window_win.cc b/src/xenia/ui/window_win.cc
 index f2458b69d..dda682882 100644
 --- a/src/xenia/ui/window_win.cc
@@ -25985,118 +26352,3 @@ index afee1a44f..cfd35d661 100644
    }
  
    // Create the message-only window for executing pending functions - using a
-diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-index 4ae8ee266..81a8a0f5b 100644
---- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-+++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.cc
-@@ -59,6 +59,26 @@ namespace xe {
- namespace gpu {
- namespace vulkan {
- 
-+// Round-to-nearest float to IEEE half for 16_16[_16_16] clear values.
-+static uint16_t Fixed16ClearFloatToHalf(float value) {
-+  uint32_t f;
-+  std::memcpy(&f, &value, sizeof(f));
-+  uint32_t sign = (f >> 16) & 0x8000;
-+  int32_t exponent = int32_t((f >> 23) & 0xFF) - 127 + 15;
-+  uint32_t mantissa = f & 0x7FFFFF;
-+  if (exponent <= 0) {
-+    return uint16_t(sign);
-+  }
-+  if (exponent >= 31) {
-+    return uint16_t(sign | 0x7BFF);
-+  }
-+  uint32_t half = sign | (uint32_t(exponent) << 10) | (mantissa >> 13);
-+  if (mantissa & 0x1000) {
-+    ++half;
-+  }
-+  return uint16_t(half);
-+}
-+
- // Generated with `xb buildshaders`.
- namespace shaders {
- #include "xenia/gpu/shaders/bytecode/vulkan_spirv/host_depth_store_1xmsaa_cs.h"
-@@ -1046,6 +1066,19 @@ bool VulkanRenderTargetCache::Resolve(const Memory& memory,
-           IsFixedRGBA16TruncatedToMinus1To1(), resolve_info)) {
-     return false;
-   }
-+  // 16_16[_16_16] host render targets hold 16-bit floats: decode the dumped
-+  // EDRAM data as floats, so the copy converts it to the guest format.
-+  if (IsFixed16AsFloat() && !resolve_info.IsCopyingDepth()) {
-+    auto edram_format =
-+        xenos::ColorRenderTargetFormat(resolve_info.color_edram_info.format);
-+    if (edram_format == xenos::ColorRenderTargetFormat::k_16_16) {
-+      resolve_info.color_edram_info.format =
-+          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_FLOAT);
-+    } else if (edram_format == xenos::ColorRenderTargetFormat::k_16_16_16_16) {
-+      resolve_info.color_edram_info.format =
-+          uint32_t(xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT);
-+    }
-+  }
- 
-   // Nothing to copy/clear.
-   if (!resolve_info.coordinate_info.width_div_8 || !resolve_info.height_div_8) {
-@@ -1591,12 +1624,14 @@ VkFormat VulkanRenderTargetCache::GetColorVulkanFormat(
-       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
-       // likely) - possibly on render target gathering, treating them entirely
-       // as float16.
--      return VK_FORMAT_R16G16_SNORM;
-+      return IsFixed16AsFloat() ? VK_FORMAT_R16G16_SFLOAT
-+                                : VK_FORMAT_R16G16_SNORM;
-     case xenos::ColorRenderTargetFormat::k_16_16_16_16:
-       // TODO(Triang3l): Fallback to float16 (disregarding clearing correctness
-       // likely) - possibly on render target gathering, treating them entirely
-       // as float16.
--      return VK_FORMAT_R16G16B16A16_SNORM;
-+      return IsFixed16AsFloat() ? VK_FORMAT_R16G16B16A16_SFLOAT
-+                                : VK_FORMAT_R16G16B16A16_SNORM;
-     case xenos::ColorRenderTargetFormat::k_16_16_FLOAT:
-       return VK_FORMAT_R16G16_SFLOAT;
-     case xenos::ColorRenderTargetFormat::k_16_16_16_16_FLOAT:
-@@ -5284,6 +5319,21 @@ void VulkanRenderTargetCache::PerformTransfersAndResolveClears(
-       std::memset(&resolve_clear_attachment.clearValue, 0,
-                   sizeof(resolve_clear_attachment.clearValue));
-       uint64_t clear_value = render_target_resolve_clear_values[i];
-+      if (IsFixed16AsFloat() && !dest_rt_key.is_depth &&
-+          (dest_rt_key.GetColorFormat() ==
-+               xenos::ColorRenderTargetFormat::k_16_16 ||
-+           dest_rt_key.GetColorFormat() ==
-+               xenos::ColorRenderTargetFormat::k_16_16_16_16)) {
-+        // Guest -32...32 fixed-point clear value to host 16-bit floats.
-+        uint64_t converted = 0;
-+        for (uint32_t j = 0; j < 4; ++j) {
-+          int32_t fixed = int16_t(uint16_t(clear_value >> (j * 16)));
-+          float value =
-+              float(std::max(fixed, int32_t(-32767))) * (32.0f / 32767.0f);
-+          converted |= uint64_t(Fixed16ClearFloatToHalf(value)) << (j * 16);
-+        }
-+        clear_value = converted;
-+      }
-       if (dest_rt_key.is_depth) {
-         resolve_clear_attachment.aspectMask =
-             VK_IMAGE_ASPECT_DEPTH_BIT | VK_IMAGE_ASPECT_STENCIL_BIT;
-diff --git a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-index f23a3abc4..47474faec 100644
---- a/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-+++ b/src/xenia/gpu/vulkan/vulkan_render_target_cache.h
-@@ -142,12 +142,18 @@ class VulkanRenderTargetCache final : public RenderTargetCache {
-   bool IsFixedRG16TruncatedToMinus1To1() const {
-     // TODO(Triang3l): Not float16 condition.
-     return GetPath() == Path::kHostRenderTargets &&
--           !cvars::snorm16_render_target_full_range;
-+           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
-   }
-   bool IsFixedRGBA16TruncatedToMinus1To1() const {
-     // TODO(Triang3l): Not float16 condition.
-     return GetPath() == Path::kHostRenderTargets &&
--           !cvars::snorm16_render_target_full_range;
-+           !cvars::snorm16_render_target_full_range && !IsFixed16AsFloat();
-+  }
-+
-+  // 16_16[_16_16] stored as R16G16[B16A16]_SFLOAT: no range remapping needed.
-+  bool IsFixed16AsFloat() const {
-+    return GetPath() == Path::kHostRenderTargets &&
-+           cvars::fixed16_render_target_as_float;
-   }
- 
-   bool depth_unorm24_vulkan_format_supported() const {

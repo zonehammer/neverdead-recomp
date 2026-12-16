@@ -83,6 +83,9 @@ namespace nd::os
     void OpenConsole();
     // Refresh rate of the game's display (options::Monitor, else the main one) in Hz (60 if unknown).
     int DisplayRefreshRate();
+    // The same with its fraction (119.88 for a 119.88 Hz mode), or the whole
+    // number above if the system doesn't say.
+    double DisplayRefreshRateExact();
     // The user's Windows display language, as a primary language id (LANG_*; 0 if unknown).
     int UserLanguageId();
     // The game's display: its desktop rectangle (false if unknown).
