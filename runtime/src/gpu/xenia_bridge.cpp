@@ -152,6 +152,10 @@ namespace
     }
 }
 
+#if GAME_ND
+namespace nd::cheats { void KillAllEnemies(); }
+#endif
+
 #if GAME_DS
 namespace nd::gamesettings
 {
@@ -1440,6 +1444,40 @@ namespace
             ImGui::EndTable();
         }
 
+#if GAME_ND
+        // The game's own development cheats and toughness (nd_cheats.cpp).
+        void TabCheats()
+        {
+            if (!BeginRows("cheats"))
+                return;
+            bool limbs = nd::options::NoLimbLoss();
+            if (RowCheck("No limb loss", &limbs, "The game's own Indismemberable cheat: Bryce's arms, legs and head stay on."))
+                nd::options::SetNoLimbLoss(limbs);
+            int tough = nd::options::Toughness(), pick = tough;
+            Row("Toughness", "Bryce takes less damage, so limbs come off less often: 100% is the game's own, "
+                             "200% half the damage, 400% a quarter.");
+            ImGui::SliderInt("##tough", &pick, 100, 400, "%d%%");
+            pick = (pick + 12) / 25 * 25;
+            if (pick != tough)
+                nd::options::SetToughness(pick);
+            bool health = nd::options::InfiniteHealth();
+            if (RowCheck("Infinite health", &health, "The game's own InfiniteHealth cheat: Bryce's health stays full."))
+                nd::options::SetInfiniteHealth(health);
+            bool god = nd::options::GodMode();
+            if (RowCheck("No damage", &god, "The game's own ImunityToDamage cheat: nothing hurts Bryce."))
+                nd::options::SetGodMode(god);
+            bool ammo = nd::options::InfiniteAmmo();
+            if (RowCheck("Infinite ammo", &ammo, "The game's own InfiniteAmmo cheat."))
+                nd::options::SetInfiniteAmmo(ammo);
+            ImGui::EndTable();
+            ImGui::Spacing();
+            if (ImGui::Button("Kill all enemies now"))
+                nd::cheats::KillAllEnemies();
+            ImGui::SameLine();
+            ImGui::TextDisabled("The game's own KillAllAI cheat, once.");
+        }
+#endif
+
         void TabPerformance()
         {
             if (!BeginRows("performance"))
@@ -1680,6 +1718,9 @@ namespace
 #if GAME_DS
                 tabs.push_back("Game");
 #endif
+#if GAME_ND
+                tabs.push_back("Cheats");
+#endif
                 tabs.push_back("Performance");
                 tabs.push_back("Controls");
                 tabs.push_back("Achievements");
@@ -1719,6 +1760,9 @@ namespace
 #endif
 #if GAME_DS
                 else if (!std::strcmp(cur, "Game")) TabGame();
+#endif
+#if GAME_ND
+                else if (!std::strcmp(cur, "Cheats")) TabCheats();
 #endif
                 else if (!std::strcmp(cur, "Performance")) TabPerformance();
                 else if (!std::strcmp(cur, "Controls")) TabControls();

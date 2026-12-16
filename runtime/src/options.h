@@ -50,6 +50,15 @@ namespace nd::options
     void SetGodMode(bool v);
     bool InfiniteAmmo();
     void SetInfiniteAmmo(bool v);
+    // NeverDead cheats (nd_cheats.cpp): the game's own Indismemberable and
+    // InfiniteHealth for Bryce, and toughness: the damage he takes is divided by
+    // toughness / 100 (100-400, 100 = the game's own).
+    bool NoLimbLoss();
+    void SetNoLimbLoss(bool v);
+    bool InfiniteHealth();
+    void SetInfiniteHealth(bool v);
+    int Toughness();
+    void SetToughness(int v);
     // Fracture: particle effects (sparks, the glaive's hits) updated at most
     // 30 times a second above 30 FPS (ds_effects.cpp), neverdead.ini effects_30fps.
     bool Effects30();

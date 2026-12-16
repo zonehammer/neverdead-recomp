@@ -14,7 +14,7 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-**1.1.5 released.** Playable from the title screen through gameplay with picture, audio,
+**1.1.6 released.** Playable from the title screen through gameplay with picture, audio,
 input and saves. Settings are in the launcher (before play) and the F1 menu (in game).
 
 What's done:
@@ -38,11 +38,15 @@ What's done:
 - [x] Handheld preset (launcher and F1 menu) for handheld PCs such as the ROG Ally or
       Legion Go (Ryzen Z1 Extreme): 720p upscaled with AMD FSR, FXAA, 40 FPS (divides evenly into
       120 Hz screens), render target path, shaders built before play
+- [x] Cheats (F1 > Cheats, and Cheats in the launcher), the game's own development cheats for
+      Bryce only: no limb loss, infinite health, no damage, infinite ammo, kill all enemies;
+      plus a **Toughness** slider (100-400%: Bryce takes half the damage at 200%, so limbs
+      come off less often)
 - [x] F1 settings overlay with Reset to defaults; launcher with saves, backups and key binding
 
 Next:
 
-- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds)
+- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds); 1.1.6: cheats and a toughness slider
 - [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
       (texture cache size on shared memory)
 - [ ] Confirm game speed at 40 and 120 FPS through a full level

@@ -118,8 +118,10 @@ namespace
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld,
+        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld, kCheats,
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
+        kMenuNoLimbLoss = 520, kMenuInfiniteHealth, kMenuNoDamage, kMenuInfiniteAmmo,
+        kMenuToughness = 530,                  // + 0..4: 100, 150, 200, 300, 400%
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
         kMouseFirst = 400,                     // one combo per mouse button
@@ -870,6 +872,42 @@ namespace
         return pick;
     }
 
+    // Cheats (the game's own development cheats and toughness; nd_cheats.cpp
+    // in the game, F1 > Cheats): a menu of ticks, saved straight to the ini.
+    void CheatsMenu()
+    {
+        static const int kTough[] = { 100, 150, 200, 300, 400 };
+        HMENU menu = CreatePopupMenu(), tough = CreatePopupMenu();
+        auto item = [&](HMENU m, int id, const wchar_t* text, bool on) {
+            AppendMenuW(m, MF_STRING | (on ? MF_CHECKED : 0), id, text);
+        };
+        item(menu, kMenuNoLimbLoss, L"No limb loss", s_ini.Get("no_limb_loss", 0) != 0);
+        int t = s_ini.Get("toughness", 100);
+        for (int i = 0; i < 5; i++)
+        {
+            static const wchar_t* const kNote[] = { L" (the game's own)", L" (2/3 of the damage)", L" (half the damage)",
+                                                    L" (1/3 of the damage)", L" (a quarter of the damage)" };
+            std::wstring text = std::to_wstring(kTough[i]) + L"%" + kNote[i];
+            item(tough, kMenuToughness + i, text.c_str(), t == kTough[i]);
+        }
+        AppendMenuW(menu, MF_POPUP, UINT_PTR(tough), L"Toughness");
+        item(menu, kMenuInfiniteHealth, L"Infinite health", s_ini.Get("infinite_health", 0) != 0);
+        item(menu, kMenuNoDamage, L"No damage", s_ini.Get("god_mode", 0) != 0);
+        item(menu, kMenuInfiniteAmmo, L"Infinite ammo", s_ini.Get("infinite_ammo", 0) != 0);
+        RECT r;
+        GetWindowRect(Item(kCheats), &r);
+        int pick = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom, 0, s_window, nullptr);
+        DestroyMenu(menu);   // the toughness submenu goes with it
+        auto flip = [](const char* key) { s_ini.Set(key, s_ini.Get(key, 0) ? 0 : 1); };
+        if (pick == kMenuNoLimbLoss) flip("no_limb_loss");
+        else if (pick == kMenuInfiniteHealth) flip("infinite_health");
+        else if (pick == kMenuNoDamage) flip("god_mode");
+        else if (pick == kMenuInfiniteAmmo) flip("infinite_ammo");
+        else if (pick >= kMenuToughness && pick < kMenuToughness + 5) s_ini.Set("toughness", kTough[pick - kMenuToughness]);
+        else return;
+        SaveSettings();
+    }
+
     void OpenSaves()
     {
         std::error_code ec;
@@ -1499,10 +1537,11 @@ namespace
 
         // Help
         Group(L"Help", 10, 512, 670, 76);
-        Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 532, 150, 26, kCheckUpdates);
-        Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 186, 532, 150, 26, kReportBug);
-        Make(L"BUTTON", L"Controller test...", BS_PUSHBUTTON | WS_TABSTOP, 350, 532, 150, 26, kPadTest);
-        Make(L"BUTTON", L"Achievements...", BS_PUSHBUTTON | WS_TABSTOP, 514, 532, 150, 26, kAchievements);
+        Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 532, 122, 26, kCheckUpdates);
+        Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 152, 532, 122, 26, kReportBug);
+        Make(L"BUTTON", L"Controller test...", BS_PUSHBUTTON | WS_TABSTOP, 282, 532, 122, 26, kPadTest);
+        Make(L"BUTTON", L"Achievements...", BS_PUSHBUTTON | WS_TABSTOP, 412, 532, 122, 26, kAchievements);
+        Make(L"BUTTON", L"Cheats ▾", BS_PUSHBUTTON | WS_TABSTOP, 542, 532, 122, 26, kCheats);
         nd::theme::SetDim(Make(L"STATIC", L"", SS_LEFT, 22, 564, 640, 18, kUpdateText));
 
         nd::theme::SetDim(Make(L"STATIC", L"", SS_LEFT | SS_PATHELLIPSIS, 12, 602, 540, 18, kStatus));
@@ -1559,6 +1598,9 @@ namespace
                 case kMenuImportZip: ImportSaves(true); break;
                 case kMenuImportFolder: ImportSaves(false); break;
                 }
+                return 0;
+            case kCheats:
+                CheatsMenu();
                 return 0;
             case kClearShaders:
                 switch (ButtonMenu(kClearShaders, { { kMenuFreeSpace, L"Free up disk space..." },

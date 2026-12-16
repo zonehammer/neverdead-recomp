@@ -38,7 +38,7 @@ namespace nd::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_cameraFov{ GAME_FR ? 52 : GAME_SH ? 100 : GAME_ND ? 77 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_cameraSpeed{ 100 }, s_cameraSpeedV{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_noLimbLoss{ 0 }, s_infiniteHealth{ 0 }, s_toughness{ 100 }, s_cameraFov{ GAME_FR ? 52 : GAME_SH ? 100 : GAME_ND ? 77 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_cameraSpeed{ 100 }, s_cameraSpeedV{ 100 };
         std::atomic<int> s_screenFilter{ 0 }, s_screenFilterStrength{ 100 }, s_rememberWindow{ 1 }, s_winX{ 0 }, s_winY{ 0 }, s_winW{ 0 }, s_winH{ 0 };
         // neverdead.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
@@ -214,6 +214,13 @@ namespace nd::options
             std::fprintf(f, "vibration = %d\n", s_vibration.load());
             std::fprintf(f, "god_mode = %d\n", s_godMode.load());
             std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
+#if GAME_ND
+            std::fprintf(f, "# cheats (the game's own development cheats, nd_cheats.cpp): no_limb_loss, infinite_health 0/1;\n");
+            std::fprintf(f, "# toughness: damage Bryce takes, in percent of the game's own divided into it: 100 = as the game has it, 200 = half, 400 = a quarter\n");
+            std::fprintf(f, "no_limb_loss = %d\n", s_noLimbLoss.load());
+            std::fprintf(f, "infinite_health = %d\n", s_infiniteHealth.load());
+            std::fprintf(f, "toughness = %d\n", s_toughness.load());
+#endif
 #if GAME_SH
             std::fprintf(f, "# field_of_view: the camera's field of view in percent of the game's own, 50-250 (100 = as the game has it)\n");
             std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
@@ -566,6 +573,9 @@ namespace nd::options
                 else if (!std::strcmp(key, "vibration")) s_vibration = value != 0;
                 else if (!std::strcmp(key, "god_mode")) s_godMode = value != 0;
                 else if (!std::strcmp(key, "infinite_ammo")) s_infiniteAmmo = value != 0;
+                else if (!std::strcmp(key, "no_limb_loss")) s_noLimbLoss = value != 0;
+                else if (!std::strcmp(key, "infinite_health")) s_infiniteHealth = value != 0;
+                else if (!std::strcmp(key, "toughness")) s_toughness = Clamp(value, 100, 400);
 #if GAME_SH
                 else if (!std::strcmp(key, "field_of_view")) s_cameraFov = Clamp(value, 50, 250);
                 else if (!std::strcmp(key, "camera_speed")) s_cameraSpeed = Clamp(value, 50, 2400);
@@ -876,6 +886,12 @@ namespace nd::options
     void SetGodMode(bool v) { s_godMode = v; Save(); }
     bool InfiniteAmmo() { return s_infiniteAmmo.load(std::memory_order_relaxed) != 0; }
     void SetInfiniteAmmo(bool v) { s_infiniteAmmo = v; Save(); }
+    bool NoLimbLoss() { return s_noLimbLoss.load(std::memory_order_relaxed) != 0; }
+    void SetNoLimbLoss(bool v) { s_noLimbLoss = v; Save(); }
+    bool InfiniteHealth() { return s_infiniteHealth.load(std::memory_order_relaxed) != 0; }
+    void SetInfiniteHealth(bool v) { s_infiniteHealth = v; Save(); }
+    int Toughness() { return s_toughness.load(std::memory_order_relaxed); }
+    void SetToughness(int v) { s_toughness = Clamp(v, 100, 400); Save(); }
     bool Effects30() { return s_effects30.load(std::memory_order_relaxed) != 0; }
     void SetEffects30(bool v) { s_effects30 = v; Save(); }
     int CameraSpeed() { return s_cameraSpeed.load(std::memory_order_relaxed); }
