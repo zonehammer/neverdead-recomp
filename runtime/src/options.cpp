@@ -183,7 +183,7 @@ namespace nd::options
     {
         if (f)
         {
-            std::fprintf(f, "# NeverDead Recomp options (F1 in game opens the settings overlay)\n");
+            std::fprintf(f, "# NeverDead Recomp options (F1, or Back + Start on a controller, opens the settings overlay in game)\n");
             std::fprintf(f, "# fps: 30 (the game's own) up to 360, or 0 = match the monitor's refresh rate - F6 cycles in game\n");
             std::fprintf(f, "fps = %d\n", s_fps.load());
             std::fprintf(f, "# resolution_scale: 1 = 720p (the game's own), 2 = 1440p, 3 = 2160p (4K); needs a restart\n");
