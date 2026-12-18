@@ -18,6 +18,9 @@ namespace nd
     bool HostPadConnected(uint32_t user);
     bool HostPadGetState(uint32_t user, HostPadState& out);
     bool HostPadSetVibration(uint32_t user, uint16_t left, uint16_t right);
+    // Every connected controller merged (buttons ORed, the strongest stick wins),
+    // keyboard left out: the F1 menu's controller navigation reads this.
+    bool OverlayPadState(HostPadState& out);
     // Names of the controllers in guest slots 0-3 (empty = none), for the overlay.
     std::vector<std::string> ConnectedControllers();
     // The first connected controller is a PlayStation one (DualShock / DualSense).

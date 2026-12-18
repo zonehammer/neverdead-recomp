@@ -43,6 +43,8 @@ What's done:
       plus a **Toughness** slider (100-400%: Bryce takes half the damage at 200%, so limbs
       come off less often)
 - [x] F1 settings overlay with Reset to defaults; launcher with saves, backups and key binding
+- [x] The F1 menu works with a controller: hold **Back + Start** (View + Menu) to open or close it; D-pad or left stick
+      move, A selects, B goes back or closes, LB / RB change tab, left / right change sliders and lists, the right stick scrolls
 
 Next:
 

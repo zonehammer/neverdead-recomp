@@ -1229,6 +1229,25 @@ namespace nd
             return connected;
         user = 0;
 
+        // Back + Start: the F1 menu, so it works from the sofa. The game never sees
+        // the pair, nor any button still held when the menu opens or closes (B
+        // closing it mustn't also press B in the game).
+        static bool s_combo = false, s_wasOpen = false;
+        static uint16_t s_hidden = 0;
+        bool comboNow = (out.buttons & (kBack | kStart)) == (kBack | kStart);
+        if (comboNow && !s_combo)
+        {
+            Log("Input: Back + Start - F1 menu");
+            renderer::ToggleOverlay();
+        }
+        s_combo = comboNow;
+        bool openNow = renderer::OverlayOpen();
+        if (comboNow || openNow != s_wasOpen)
+            s_hidden |= out.buttons;
+        s_wasOpen = openNow;
+        s_hidden &= out.buttons;
+        out.buttons &= ~s_hidden;
+
         uint16_t extra = 0;
         int16_t klx = 0, kly = 0, krx = 0, kry = 0;
         // skip_intro: A taps (0.1 s every 0.4 s) while a startup logo movie plays.
@@ -1285,10 +1304,63 @@ namespace nd
             out.leftTrigger = out.rightTrigger = 0;
             out.lx = out.ly = out.rx = out.ry = 0;
         }
+        if (openNow)
+        {
+            // The menu has the controller; the game sees one at rest.
+            out.buttons = 0;
+            out.leftTrigger = out.rightTrigger = 0;
+            out.lx = out.ly = out.rx = out.ry = 0;
+        }
         LogButtons(out.buttons);
         Recording().Note(out);
         return true;
     }
+    }
+
+    bool OverlayPadState(HostPadState& out)
+    {
+        out = {};
+        bool any = false;
+        auto add = [&](const HostPadState& s) {
+            any = true;
+            out.buttons |= s.buttons;
+            out.leftTrigger = std::max(out.leftTrigger, s.leftTrigger);
+            out.rightTrigger = std::max(out.rightTrigger, s.rightTrigger);
+            auto pick = [](int16_t& a, int16_t b) { if (std::abs(int(b)) > std::abs(int(a))) a = b; };
+            pick(out.lx, s.lx);
+            pick(out.ly, s.ly);
+            pick(out.rx, s.rx);
+            pick(out.ry, s.ry);
+        };
+#if ND_HAVE_SDL
+        if (SdlReady())
+        {
+            std::lock_guard lock(s_sdlLock);
+            for (auto& slot : s_sdl)
+                if (slot.pad)
+                    add(slot.state);
+            return any;
+        }
+#endif
+#ifdef _WIN32
+        for (uint32_t i = 0; i < 4; i++)
+        {
+            XINPUT_STATE s;
+            if (XInputRead(i, s))
+            {
+                HostPadState h;
+                h.buttons = s.Gamepad.wButtons;
+                h.leftTrigger = s.Gamepad.bLeftTrigger;
+                h.rightTrigger = s.Gamepad.bRightTrigger;
+                h.lx = s.Gamepad.sThumbLX;
+                h.ly = s.Gamepad.sThumbLY;
+                h.rx = s.Gamepad.sThumbRX;
+                h.ry = s.Gamepad.sThumbRY;
+                add(h);
+            }
+        }
+#endif
+        return any;
     }
 
     bool HostPadSetVibration(uint32_t user, uint16_t left, uint16_t right)
