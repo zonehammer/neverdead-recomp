@@ -1,6 +1,6 @@
-// Fracture Launcher: a small settings window that edits neverdead.ini (the same file the
-// in-game F1 overlay uses) and starts NeverDeadRecomp.exe. Plain Win32 controls, no
-// dependencies. Keys it doesn't know are kept as they are.
+// NeverDead Launcher: a small settings window that edits neverdead.ini (the same file the
+// in-game F1 overlay uses) and starts NeverDeadRecomp.exe. Painted like the F1 menu
+// (blood_ui.h); plain Win32, no dependencies. Keys it doesn't know are kept as they are.
 #ifndef UNICODE
 #define UNICODE
 #endif
@@ -10,6 +10,7 @@
 #include "gpu_info.h"
 #include "maintenance.h"
 #include "theme.h"
+#include "ink_ui.h"
 #include <windows.h>
 #include <commdlg.h>
 #include <shlobj.h>
@@ -118,10 +119,9 @@ namespace
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld, kCheats,
+        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld, kVibration, kNoLimbLoss, kToughness, kInfiniteHealth, kNoDamage, kInfiniteAmmo,
+        kHelp, kTabFirst,   // the sections, in order
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
-        kMenuNoLimbLoss = 520, kMenuInfiniteHealth, kMenuNoDamage, kMenuInfiniteAmmo,
-        kMenuToughness = 530,                  // + 0..4: 100, 150, 200, 300, 400%
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
         kMouseFirst = 400,                     // one combo per mouse button
@@ -136,19 +136,15 @@ namespace
     // 0 = match the monitor; a rate from neverdead.ini that isn't listed gets its own item.
     std::vector<int> s_fpsValues = { 30, 40, 60, 120, 144, 165, 240, 360, 0 };
 
+    // Percent: 200 = half the damage. A value from neverdead.ini that isn't listed gets its own item.
+    std::vector<int> s_toughValues = { 100, 150, 200, 300, 400 };
+
     int S(int v) { return int(v * s_scale + 0.5); }
 
     HWND s_parent = nullptr;   // where Make() puts controls (the main window or the keyboard window)
 
-    int s_bannerHeight = 0;
-    constexpr int kWindowHeight = 638;   // logical pixels of controls below the banner
-
     HWND Make(const wchar_t* cls, const wchar_t* text, DWORD style, int x, int y, int w, int h, int id)
     {
-        if (s_parent == s_window)
-        {
-            y += s_bannerHeight;
-        }
         HWND h_ = CreateWindowExW(0, cls, text, WS_CHILD | WS_VISIBLE | style, S(x), S(y), S(w), S(h), s_parent,
                                   reinterpret_cast<HMENU>(intptr_t(id)), GetModuleHandleW(nullptr), nullptr);
         SendMessageW(h_, WM_SETFONT, WPARAM(s_font), TRUE);
@@ -320,47 +316,67 @@ namespace
         ShowWindow(s_keysWindow, SW_SHOW);
     }
 
-    void Label(const wchar_t* text, int x, int y, int w = 110) { Make(L"STATIC", text, SS_LEFT, x, y + 3, w, 18, 0); }
+    // ---- The options, a section at a time (ink_ui.h paints them) ----
+    struct Section { const wchar_t* name; const wchar_t* help; std::vector<HWND> rows; };
+    std::vector<Section> s_sections;
+    int s_section = 0;
 
-    HWND Combo(int id, int x, int y, int w, std::initializer_list<const wchar_t*> items, int selected)
+    void AddSection(const wchar_t* name, const wchar_t* help)
     {
-        HWND c = Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x, y, w, 200, id);
+        HWND tab = nd::ui::Make(s_window, nd::ui::Kind::Tab, kTabFirst + int(s_sections.size()), name, 24, 262 + 64 * float(s_sections.size()), 306, 60, help);
+        (void)tab;
+        s_sections.push_back({ name, help, {} });
+    }
+    HWND AddRow(nd::ui::Kind kind, int id, const wchar_t* label, const wchar_t* help)
+    {
+        auto& rows = s_sections.back().rows;
+        HWND h = nd::ui::Make(s_window, kind, id, label, nd::ui::kRowX, nd::ui::kRowY + nd::ui::kRowH * float(rows.size()), nd::ui::kRowW, nd::ui::kRowH, help);
+        rows.push_back(h);
+        return h;
+    }
+    HWND Combo(int id, const wchar_t* label, std::initializer_list<const wchar_t*> items, int selected, const wchar_t* help)
+    {
+        HWND c = AddRow(nd::ui::Kind::List, id, label, help);
         for (auto* item : items)
             SendMessageW(c, CB_ADDSTRING, 0, LPARAM(item));
         SendMessageW(c, CB_SETCURSEL, WPARAM(selected), 0);
         return c;
     }
-
-    HWND Check(int id, const wchar_t* text, int x, int y, bool on, int w = 250)
+    void Check(int id, const wchar_t* label, bool on, const wchar_t* help)
     {
-        HWND c = Make(L"BUTTON", text, BS_AUTOCHECKBOX | WS_TABSTOP, x, y, w, 20, id);
-        SendMessageW(c, BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
-        return c;
+        SendMessageW(AddRow(nd::ui::Kind::Check, id, label, help), BM_SETCHECK, on ? BST_CHECKED : BST_UNCHECKED, 0);
     }
-
-    void UpdateValueLabel(int sliderId, int labelId, const wchar_t* suffix)
+    void Slider(int id, const wchar_t* label, int lo, int hi, int value, const wchar_t* suffix, const wchar_t* help)
     {
-        int v = int(SendMessageW(Item(sliderId), TBM_GETPOS, 0, 0));
-        wchar_t text[32];
-        std::swprintf(text, 32, L"%d%s", v, suffix);
-        SetWindowTextW(Item(labelId), text);
-    }
-
-    void Slider(int id, int labelId, int x, int y, int w, int lo, int hi, int value, const wchar_t* suffix)
-    {
-        HWND t = Make(TRACKBAR_CLASSW, L"", TBS_HORZ | TBS_NOTICKS | WS_TABSTOP, x, y, w, 24, id);
+        HWND t = AddRow(nd::ui::Kind::Slider, id, label, help);
+        nd::ui::Data(t)->suffix = suffix;
         SendMessageW(t, TBM_SETRANGE, TRUE, MAKELPARAM(lo, hi));
-        SendMessageW(t, TBM_SETPAGESIZE, 0, 10);
         SendMessageW(t, TBM_SETPOS, TRUE, value);
-        Make(L"STATIC", L"", SS_LEFT, x + w + 4, y + 3, 44, 18, labelId);
-        UpdateValueLabel(id, labelId, suffix);
+    }
+    void Button(int id, const wchar_t* label, const wchar_t* button, const wchar_t* help)
+    {
+        nd::ui::Data(AddRow(nd::ui::Kind::Button, id, label, help))->button = button;
     }
 
-    // A section: a stone panel with an orange heading (painted by the window).
-    void Group(const wchar_t* title, int x, int y, int w, int h)
+    // Opens a section: its name on the band of paint and its options.
+    void ShowSection(int pick)
     {
-        int top = s_parent == s_window ? s_bannerHeight : 0;
-        nd::theme::AddSection(s_parent, RECT{ S(x), S(y + top), S(x + w), S(y + h + top) }, title);
+        using namespace nd::ui;
+        s_section = std::clamp(pick, 0, int(s_sections.size()) - 1);
+        const Section& open = s_sections[size_t(s_section)];
+        s_sectionHelp = open.help;
+        SendMessageW(s_window, WM_SETREDRAW, FALSE, 0);
+        PaintTitle(open.name, open.help);
+        for (size_t i = 0; i < s_sections.size(); i++)
+        {
+            Data(Item(kTabFirst + int(i)))->on = int(i) == s_section;
+            for (HWND row : s_sections[i].rows)
+                ShowWindow(row, int(i) == s_section ? SW_SHOWNA : SW_HIDE);
+        }
+        SendMessageW(s_window, WM_SETREDRAW, TRUE, 0);
+        if (s_help)
+            SetWindowTextW(s_help, s_sectionHelp.c_str());
+        RedrawWindow(s_window, nullptr, nullptr, RDW_INVALIDATE | RDW_ALLCHILDREN | RDW_ERASE);
     }
 
     // game/extracted above the launcher's folder (as NeverDeadRecomp.exe looks for it).
@@ -377,14 +393,11 @@ namespace
         return {};
     }
 
-    // ---- Banner ----
-    // The picture across the top: launcher_banner.png / .jpg next to the
-    // launcher if you put one there, otherwise the game's own dashboard
-    // background, read from your disc (game\extracted\nxeart) when the
-    // launcher starts. Nothing of the game is stored with the launcher.
-    constexpr int kBannerWidth = 690, kBannerHeight = 150;
-    HBITMAP s_banner = nullptr;
-
+    // ---- The picture ----
+    // The picture at the right: launcher_banner.png / .jpg next to the launcher
+    // (put your own there if you like), otherwise the game's own dashboard
+    // background, read from your disc (game\extracted\nxeart) when the launcher
+    // starts. Nothing of the game is stored with the launcher.
     std::vector<uint8_t> ReadAll(const fs::path& path)
     {
         std::ifstream f(path, std::ios::binary);
@@ -419,9 +432,10 @@ namespace
         return {};
     }
 
-    // Decodes an image, crops it to the banner's shape (from the top, or the
-    // middle for your own picture) and scales it to width x height pixels.
-    HBITMAP DecodeBanner(const std::vector<uint8_t>& data, bool fromTop, int width, int height)
+    // Decodes an image, crops it to the space's shape (from the top, or the middle for
+    // your own picture) and scales it to width x height pixels. focus: which part of a
+    // wide picture is kept, 0 the left edge .. 1 the right.
+    HBITMAP DecodeBanner(const std::vector<uint8_t>& data, bool fromTop, double focus, int width, int height)
     {
         IWICImagingFactory* wic = nullptr;
         if (data.empty() || FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
@@ -448,7 +462,7 @@ namespace
             if (uint64_t(w) * height > uint64_t(h) * width)
             {
                 crop.Width = INT(uint64_t(h) * width / height);
-                crop.X = (INT(w) - crop.Width) / 2;
+                crop.X = std::clamp(INT(w * focus) - crop.Width / 2, 0, INT(w) - crop.Width);
             }
             else
             {
@@ -482,39 +496,18 @@ namespace
         return result;
     }
 
-    void LoadBanner()
+    void PaintBackground()
     {
+        const int w = nd::ui::K(nd::ui::kArtW), h = nd::ui::K(nd::ui::kArtH);
+        HBITMAP art = nullptr;
         for (const char* name : { "launcher_banner.png", "launcher_banner.jpg", "launcher_banner.jpeg" })
-            if (fs::exists(s_dir / name))
-                if ((s_banner = DecodeBanner(ReadAll(s_dir / name), false, S(kBannerWidth), S(kBannerHeight))))
-                    break;
-        if (!s_banner)
-            s_banner = DecodeBanner(DashboardBackground(), true, S(kBannerWidth), S(kBannerHeight));
-        if (!s_banner)
-        {
-            // Fracture's disc has no dashboard art: the launcher's own, drawn here.
-            HICON icon = HICON(LoadImageW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(1), IMAGE_ICON, S(256), S(256), 0));
-            s_banner = nd::theme::MakeBanner(S(kBannerWidth), S(kBannerHeight), icon, L"RECOMPILED");
-            if (icon)
-                DestroyIcon(icon);
-        }
-        s_bannerHeight = s_banner ? kBannerHeight : 0;
-    }
-
-    void PaintBanner(HWND hwnd)
-    {
-        PAINTSTRUCT ps;
-        HDC dc = BeginPaint(hwnd, &ps);
-        if (s_banner)
-        {
-            HDC mem = CreateCompatibleDC(dc);
-            HGDIOBJ old = SelectObject(mem, s_banner);
-            BitBlt(dc, 0, 0, S(kBannerWidth), S(kBannerHeight), mem, 0, 0, SRCCOPY);
-            SelectObject(mem, old);
-            DeleteDC(mem);
-        }
-        nd::theme::PaintSections(hwnd, dc, s_font, s_scale);
-        EndPaint(hwnd, &ps);
+            if (!art && fs::exists(s_dir / name))
+                art = DecodeBanner(ReadAll(s_dir / name), false, 0.44, w, h);
+        if (!art)
+            art = DecodeBanner(DashboardBackground(), true, 0.5, w, h);
+        nd::ui::PaintWall(art);   // without a picture: ink
+        if (art)
+            DeleteObject(art);
     }
 
     void UpdateStatus()
@@ -558,6 +551,13 @@ namespace
         s_ini.Set("remember_window", Checked(kRememberWindow));
         s_ini.Set("widescreen", Checked(kWidescreen));
         s_ini.Set("rov_path", Selected(kRenderPath) == 1);
+        s_ini.Set("vibration", Checked(kVibration));
+        s_ini.Set("no_limb_loss", Checked(kNoLimbLoss));
+        s_ini.Set("infinite_health", Checked(kInfiniteHealth));
+        s_ini.Set("god_mode", Checked(kNoDamage));
+        s_ini.Set("infinite_ammo", Checked(kInfiniteAmmo));
+        if (int sel = Selected(kToughness); sel >= 0 && sel < int(s_toughValues.size()))
+            s_ini.Set("toughness", s_toughValues[size_t(sel)]);
         s_ini.Set("field_of_view", Pos(kFov));
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
@@ -596,7 +596,7 @@ namespace
     }
 
     // ---- Saves: back up and import ----
-    // The saves are game\hdd\content\4B4E081F\00000001 (Fracture's save
+    // The saves are game\hdd\content\4B4E081F\00000001 (NeverDead's save
     // packages, e.g. PROFILE.PRF, each a folder plus a .name file), the
     // achievements game\hdd\achievements.ini. Xenia keeps the same
     // 4B4E081F\00000001 folder under content\<profile id>.
@@ -604,7 +604,7 @@ namespace
 
     bool SameName(const fs::path& p, const wchar_t* name) { return _wcsicmp(p.filename().c_str(), name) == 0; }
 
-    // Fracture's save folder: 4B4E081F\00000001 with something in it.
+    // NeverDead's save folder: 4B4E081F\00000001 with something in it.
     bool IsSaveDir(const fs::path& dir)
     {
         std::error_code ec;
@@ -862,50 +862,10 @@ namespace
     // A small menu under a button.
     int ButtonMenu(int buttonId, std::initializer_list<std::pair<int, const wchar_t*>> items)
     {
-        HMENU menu = CreatePopupMenu();
+        std::vector<nd::ui::MenuItem> list;
         for (auto& [id, text] : items)
-            AppendMenuW(menu, id ? MF_STRING : MF_SEPARATOR, id, text);
-        RECT r;
-        GetWindowRect(Item(buttonId), &r);
-        int pick = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom, 0, s_window, nullptr);
-        DestroyMenu(menu);
-        return pick;
-    }
-
-    // Cheats (the game's own development cheats and toughness; nd_cheats.cpp
-    // in the game, F1 > Cheats): a menu of ticks, saved straight to the ini.
-    void CheatsMenu()
-    {
-        static const int kTough[] = { 100, 150, 200, 300, 400 };
-        HMENU menu = CreatePopupMenu(), tough = CreatePopupMenu();
-        auto item = [&](HMENU m, int id, const wchar_t* text, bool on) {
-            AppendMenuW(m, MF_STRING | (on ? MF_CHECKED : 0), id, text);
-        };
-        item(menu, kMenuNoLimbLoss, L"No limb loss", s_ini.Get("no_limb_loss", 0) != 0);
-        int t = s_ini.Get("toughness", 100);
-        for (int i = 0; i < 5; i++)
-        {
-            static const wchar_t* const kNote[] = { L" (the game's own)", L" (2/3 of the damage)", L" (half the damage)",
-                                                    L" (1/3 of the damage)", L" (a quarter of the damage)" };
-            std::wstring text = std::to_wstring(kTough[i]) + L"%" + kNote[i];
-            item(tough, kMenuToughness + i, text.c_str(), t == kTough[i]);
-        }
-        AppendMenuW(menu, MF_POPUP, UINT_PTR(tough), L"Toughness");
-        item(menu, kMenuInfiniteHealth, L"Infinite health", s_ini.Get("infinite_health", 0) != 0);
-        item(menu, kMenuNoDamage, L"No damage", s_ini.Get("god_mode", 0) != 0);
-        item(menu, kMenuInfiniteAmmo, L"Infinite ammo", s_ini.Get("infinite_ammo", 0) != 0);
-        RECT r;
-        GetWindowRect(Item(kCheats), &r);
-        int pick = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_TOPALIGN, r.left, r.bottom, 0, s_window, nullptr);
-        DestroyMenu(menu);   // the toughness submenu goes with it
-        auto flip = [](const char* key) { s_ini.Set(key, s_ini.Get(key, 0) ? 0 : 1); };
-        if (pick == kMenuNoLimbLoss) flip("no_limb_loss");
-        else if (pick == kMenuInfiniteHealth) flip("infinite_health");
-        else if (pick == kMenuNoDamage) flip("god_mode");
-        else if (pick == kMenuInfiniteAmmo) flip("infinite_ammo");
-        else if (pick >= kMenuToughness && pick < kMenuToughness + 5) s_ini.Set("toughness", kTough[pick - kMenuToughness]);
-        else return;
-        SaveSettings();
+            list.push_back({ id, text ? text : L"", false });
+        return nd::ui::PickFrom(s_window, list, nd::ui::BelowValue(Item(buttonId)), TPM_CENTERALIGN);
     }
 
     void OpenSaves()
@@ -1435,15 +1395,64 @@ namespace
         auto clampIni = [&](const char* key, int def, int lo, int hi) {
             return std::min(std::max(ini.Get(key, def), lo), hi);
         };
-        // Display
-        Group(L"Display", 10, 8, 330, 194);
-        Label(L"Frame rate", 22, 30);
+        using nd::ui::Kind;
+        AddSection(L"General", L"Language, button prompts and saves.");
+        {
+            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
+            int lang = ini.Get("language", 0), pick = 0;
+            for (int i = 0; i < 6; i++)
+                if (kLanguageIds[i] == lang)
+                    pick = i;
+            Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Deutsch", L"Français", L"Español", L"Italiano" }, pick,
+                  L"Text and speech.");
+        }
+        Combo(kPrompts, L"Button prompts", { L"Automatic", L"Xbox", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
+              L"Automatic: keyboard and mouse with no controller connected at startup, PlayStation symbols with a PlayStation controller, Xbox otherwise.");
+        Check(kShowFps, L"FPS counter", ini.Get("show_fps", 0) != 0, L"Shows the frame rate while you play.");
+        Check(kSkipIntro, L"Skip intro movies", ini.Get("skip_intro", 1) != 0, L"Straight to the title screen at startup (no logo and legal movies).");
+        Check(kPopups, L"Achievement pop-ups", ini.Get("achievement_popups", 1) != 0, L"Shows a pop-up when you unlock an achievement.");
+        Check(kSaveBackups, L"Back up saves at start", ini.Get("save_backups", 1) != 0,
+              L"Each start copies the saves and achievements to game\\hdd\\save-backups; the last 10 are kept.");
+        Button(kSaves, L"Saves", L"Manage", L"Open the saves folder, back your saves up, or import them from a backup, Xenia or another PC.");
+        Button(kClearShaders, L"Clean up", L"Choose", L"Free up disk space, or clear the shader cache.");
+
+        AddSection(L"Display", L"Window, resolution and field of view.");
+        FillMonitors(AddRow(Kind::List, kMonitor, L"Monitor", L"The screen the game opens on."), ini.GetString("monitor", ""));
+        Check(kFullscreen, L"Borderless fullscreen", ini.Get("fullscreen", 0) != 0, L"Fills the screen. F11 does the same in the game.");
+        Check(kRememberWindow, L"Remember window", ini.Get("remember_window", 1) != 0, L"The window reopens at the size and position you left it.");
+        Combo(kResolution, L"Resolution", { L"720p (original)", L"1440p", L"2160p (4K)" }, clampIni("resolution_scale", 1, 1, 3) - 1,
+              L"The game renders at this resolution.");
+        // Ultrawide: the game window opens at the screen's shape (21:9, 32:9) at startup.
+        Check(kWidescreen, L"Ultrawide", ini.Get("widescreen", 0) != 0, L"Fills 21:9 and 32:9 screens with a wider view.");
+        Slider(kFov, L"Field of view", 50, 170, clampIni("field_of_view", 77, 50, 170), L"\u00B0",
+               L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 77 is the game's own.");
+        Check(kVsync, L"V-Sync", ini.Get("vsync", 0) != 0, L"No tearing. Turn off for G-Sync / FreeSync.");
+
+        AddSection(L"Graphics", L"Anti-aliasing, scaling and the look of the picture.");
+        Combo(kAntialiasing, L"Anti-aliasing", { L"Off", L"FXAA", L"FXAA (extreme)", L"SMAA (sharper)" }, clampIni("antialiasing", 0, 0, 3),
+              L"Smooths jagged edges. SMAA keeps the picture sharpest.");
+        Combo(kFilter, L"Scaling", { L"Bilinear", L"AMD CAS (sharpen)", L"AMD FSR (upscale)", L"NVIDIA NIS (upscale)" }, clampIni("filter", 0, 0, 3),
+              L"How the image is scaled to the window or screen.");
+        Slider(kSharpness, L"NIS sharpness", 0, 100, ini.Get("sharpness", 50), L"%", L"How much NVIDIA NIS sharpens the picture. Only used with that scaling.");
+        Slider(kBrightness, L"Brightness", -50, 50, clampIni("brightness", 0, -50, 50), L"", L"0 is the game's own.");
+        Slider(kContrast, L"Contrast", 50, 150, clampIni("contrast", 100, 50, 150), L"%", L"100% is the game's own.");
+        Slider(kGamma, L"Gamma", 50, 150, clampIni("gamma", 100, 50, 150), L"%", L"100% is the game's own.");
+        Slider(kSaturation, L"Colour", 0, 200, clampIni("saturation", 100, 0, 200), L"%", L"100% is the game's own. 0% is black and white.");
+        Combo(kScreenFilter, L"Screen filter", { L"Off", L"Grindhouse (film grain)", L"Immortal (drained, blood red kept)", L"Demon Hunter (comic ink)",
+                                                 L"Archive Reel (old film)", L"Arcade (CRT)", L"Night Vision", L"Blood Rage (red pulse)",
+                                                 L"Noir (black and white)", L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9),
+              L"A look laid over the final picture.");
+        Slider(kFilterStrength, L"Filter strength", 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%", L"How strong the screen filter is.");
+        Check(kAniso, L"16x texture filtering", ini.Get("anisotropic_filtering", 1) != 0, L"Sharper floors and walls seen at an angle; costs very little.");
+
+        AddSection(L"Performance", L"Frame rate and shader loading.");
         int fps = ini.Get("fps", 30), fpsIndex = -1;
         for (size_t i = 0; i < s_fpsValues.size(); i++)
             if (s_fpsValues[i] == fps)
                 fpsIndex = int(i);
-        HWND fpsCombo = Combo(kFps, 140, 28, 186,
-                              { L"30 (original)", L"40 (handheld)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0);
+        HWND fpsCombo = Combo(kFps, L"Frame rate",
+                              { L"30 (original)", L"40 (handheld)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0,
+                              L"The game's own speed is 30 FPS; higher rates keep game time correct.");
         if (fpsIndex < 0)
         {
             // A custom rate from neverdead.ini: keep it as its own choice.
@@ -1453,99 +1462,56 @@ namespace
             fpsIndex = int(s_fpsValues.size()) - 1;
         }
         SendMessageW(fpsCombo, CB_SETCURSEL, WPARAM(fpsIndex), 0);
-        Label(L"Resolution", 22, 60);
-        Combo(kResolution, 140, 58, 186, { L"720p (original)", L"1440p", L"2160p (4K)" },
-              clampIni("resolution_scale", 1, 1, 3) - 1);
-        Check(kFullscreen, L"Borderless fullscreen", 22, 90, ini.Get("fullscreen", 0) != 0, 146);
-        Check(kShowFps, L"Show FPS counter", 170, 90, ini.Get("show_fps", 0) != 0, 160);
-        Check(kSkipIntro, L"Skip intro movies", 170, 114, ini.Get("skip_intro", 1) != 0, 160);
-        {
-            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
-            int lang = ini.Get("language", 0), pick = 0;
-            for (int i = 0; i < 6; i++)
-                if (kLanguageIds[i] == lang)
-                    pick = i;
-            Label(L"Language", 22, 144);
-            Combo(kLanguage, 140, 142, 186,
-                  { L"Automatic (Windows)", L"English", L"Deutsch", L"Français", L"Español", L"Italiano" }, pick);
-        }
-        Check(kRememberWindow, L"Remember window size and position", 22, 172, ini.Get("remember_window", 1) != 0, 300);
-
-        // Graphics
-        Group(L"Graphics", 350, 8, 330, 194);
-        Label(L"Scaling", 362, 30, 90);
-        Combo(kFilter, 460, 28, 206, { L"Bilinear", L"AMD CAS (sharpen)", L"AMD FSR (upscale)", L"NVIDIA NIS (upscale)" },
-              clampIni("filter", 0, 0, 3));
-        Label(L"NIS sharpness", 362, 60, 90);
-        Slider(kSharpness, kSharpnessValue, 456, 58, 160, 0, 100, ini.Get("sharpness", 50), L"%");
-        Label(L"Anti-aliasing", 362, 88, 90);
-        Combo(kAntialiasing, 460, 86, 206, { L"Off", L"FXAA", L"FXAA (extreme)", L"SMAA (sharper)" },
-              clampIni("antialiasing", 0, 0, 3));
-        Check(kAniso, L"16x texture filtering", 362, 116, ini.Get("anisotropic_filtering", 1) != 0, 150);
-        Check(kVsync, L"V-Sync (off for G-Sync)", 517, 116, ini.Get("vsync", 0) != 0, 155);
-        Label(L"Monitor", 362, 144, 56);
-        FillMonitors(Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, 420, 142, 246, 200, kMonitor),
-                     ini.GetString("monitor", ""));
-        Make(L"BUTTON", L"Handheld preset", BS_PUSHBUTTON | WS_TABSTOP, 362, 170, 150, 24, kHandheld);
-
-        // Controls
-        Group(L"Controls", 10, 210, 330, 198);
-        Check(kMouseAim, L"Mouse aim (WASD + mouse)", 22, 228, ini.Get("mouse_aim", 1) != 0, 200);
-        Check(kInvertY, L"Invert Y", 230, 228, ini.Get("mouse_invert_y", 0) != 0, 100);
-        Label(L"Mouse sensitivity", 22, 258);
-        Slider(kSensitivity, kSensitivityValue, 136, 256, 150, 1, 200, ini.Get("mouse_sensitivity", 50), L"");
-        Make(L"BUTTON", L"Key / mouse...", BS_PUSHBUTTON | WS_TABSTOP, 216, 284, 110, 26, kKeyboard);
-        Label(L"Field of view", 22, 318);
-        Slider(kFov, kFovValue, 136, 316, 150, 50, 170, clampIni("field_of_view", 77, 50, 170), L"\u00B0");
-        // Ultrawide: the game window opens at the screen's shape (21:9, 32:9) at startup.
-        Check(kWidescreen, L"Ultrawide", 22, 288, ini.Get("widescreen", 0) != 0, 94);
-        Label(L"Button prompts", 22, 348);
-        Combo(kPrompts, 136, 346, 190, { L"Automatic (your device)", L"Xbox", L"PlayStation", L"Keyboard / mouse" },
-              clampIni("button_prompts", 0, 0, 3));
-
-        // Other
-        Group(L"Other", 350, 210, 330, 198);
-        Check(kShaderCache, L"Shader cache (less stutter after the first time)", 362, 228, ini.Get("shader_cache", 1) != 0, 310);
-        Check(kAsyncShaders, L"Don't wait for new shaders (objects may pop in)", 362, 248, ini.Get("async_shaders", 1) != 0, 310);
-        Check(kShaderPreload, L"Build all cached shaders before starting (slower start)", 362, 268, ini.Get("shader_preload", 0) != 0, 310);
-        Check(kPopups, L"Achievement pop-ups", 362, 288, ini.Get("achievement_popups", 1) != 0, 150);
-        Check(kSaveBackups, L"Back up saves at start", 517, 288, ini.Get("save_backups", 1) != 0, 155);
-        Make(L"BUTTON", L"Saves ▾", BS_PUSHBUTTON | WS_TABSTOP, 362, 312, 145, 26, kSaves);
-        Make(L"BUTTON", L"Clean up ▾", BS_PUSHBUTTON | WS_TABSTOP, 517, 312, 150, 26, kClearShaders);
+        Check(kShaderCache, L"Shader cache", ini.Get("shader_cache", 1) != 0, L"Keeps shaders between runs: less stutter after the first time.");
+        Check(kAsyncShaders, L"Don't wait for shaders", ini.Get("async_shaders", 1) != 0,
+              L"Less stutter the first time something is drawn; an object may appear a moment late instead.");
+        Check(kShaderPreload, L"Build shaders first", ini.Get("shader_preload", 0) != 0, L"Builds all cached shaders before the game starts. Slower to start, smoother to play.");
         // Render path: render targets (default, faster) or ROV (console-exact video memory).
-        Label(L"Render path", 362, 346);
-        Combo(kRenderPath, 476, 342, 190, { L"Render targets (faster)", L"ROV" }, ini.Get("rov_path", 0) != 0 ? 1 : 0);
+        Combo(kRenderPath, L"Render path", { L"Render targets", L"ROV" }, ini.Get("rov_path", 0) != 0 ? 1 : 0,
+              L"Render targets are faster on most graphics cards. ROV copies the console's video memory exactly; compare the frame rate.");
 
-        // Picture (applied with the game's gamma ramp; 0 / 100% = as the game has it)
-        Group(L"Picture", 10, 416, 670, 88);
-        Label(L"Brightness", 22, 434, 72);
-        Slider(kBrightness, kBrightnessValue, 96, 432, 190, -50, 50, clampIni("brightness", 0, -50, 50), L"");
-        Label(L"Contrast", 22, 458, 72);
-        Slider(kContrast, kContrastValue, 96, 456, 190, 50, 150, clampIni("contrast", 100, 50, 150), L"%");
-        Label(L"Gamma", 362, 434, 56);
-        Slider(kGamma, kGammaValue, 420, 432, 200, 50, 150, clampIni("gamma", 100, 50, 150), L"%");
-        Label(L"Colour", 362, 458, 56);
-        Slider(kSaturation, kSaturationValue, 420, 456, 200, 0, 200, clampIni("saturation", 100, 0, 200), L"%");
-        // Screen filter: a look laid over the final picture (off by default).
-        Label(L"Filter", 22, 482, 72);
-        Combo(kScreenFilter, 96, 480, 236, { L"Off", L"Grindhouse (film grain)", L"Immortal (drained, blood red kept)",
-                                            L"Demon Hunter (comic ink)", L"Archive Reel (old film)", L"Arcade (CRT)",
-                                            L"Night Vision", L"Blood Rage (red pulse)", L"Noir (black and white)",
-                                            L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9));
-        Label(L"Strength", 362, 482, 56);
-        Slider(kFilterStrength, kFilterStrengthValue, 420, 480, 200, 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%");
+        AddSection(L"Controls", L"Controller, mouse and keyboard.");
+        Check(kVibration, L"Vibration", ini.Get("vibration", 1) != 0, L"Controller rumble.");
+        Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
+        Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
+        Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");
+        Button(kKeyboard, L"Key bindings", L"Change", L"Which key or mouse button does what.");
+        Button(kPadTest, L"Controller test", L"Open", L"Shows what the game sees from your controllers.");
 
-        // Help
-        Group(L"Help", 10, 512, 670, 76);
-        Make(L"BUTTON", L"Check for updates", BS_PUSHBUTTON | WS_TABSTOP, 22, 532, 122, 26, kCheckUpdates);
-        Make(L"BUTTON", L"Report a bug...", BS_PUSHBUTTON | WS_TABSTOP, 152, 532, 122, 26, kReportBug);
-        Make(L"BUTTON", L"Controller test...", BS_PUSHBUTTON | WS_TABSTOP, 282, 532, 122, 26, kPadTest);
-        Make(L"BUTTON", L"Achievements...", BS_PUSHBUTTON | WS_TABSTOP, 412, 532, 122, 26, kAchievements);
-        Make(L"BUTTON", L"Cheats ▾", BS_PUSHBUTTON | WS_TABSTOP, 542, 532, 122, 26, kCheats);
-        nd::theme::SetDim(Make(L"STATIC", L"", SS_LEFT, 22, 564, 640, 18, kUpdateText));
+        // Cheats (the game's own development cheats and toughness; nd_cheats.cpp in the game, F1 > Cheats).
+        AddSection(L"Cheats", L"The game's own cheats, and how much Bryce can take.");
+        Check(kNoLimbLoss, L"No limb loss", ini.Get("no_limb_loss", 0) != 0, L"Bryce's arms, legs and head stay on.");
+        int tough = ini.Get("toughness", 100), toughIndex = -1;
+        for (size_t i = 0; i < s_toughValues.size(); i++)
+            if (s_toughValues[i] == tough)
+                toughIndex = int(i);
+        HWND toughCombo = Combo(kToughness, L"Toughness", { L"100% (original)", L"150%", L"200%", L"300%", L"400%" }, 0,
+                                L"Bryce takes less damage, so limbs come off less often: 200% is half the damage, 400% a quarter.");
+        if (toughIndex < 0)
+        {
+            SendMessageW(toughCombo, CB_ADDSTRING, 0, LPARAM((std::to_wstring(tough) + L"%").c_str()));
+            s_toughValues.push_back(tough);
+            toughIndex = int(s_toughValues.size()) - 1;
+        }
+        SendMessageW(toughCombo, CB_SETCURSEL, WPARAM(toughIndex), 0);
+        Check(kInfiniteHealth, L"Infinite health", ini.Get("infinite_health", 0) != 0, L"Bryce's health never runs out.");
+        Check(kNoDamage, L"No damage", ini.Get("god_mode", 0) != 0, L"Bryce takes no damage at all.");
+        Check(kInfiniteAmmo, L"Infinite ammo", ini.Get("infinite_ammo", 0) != 0, L"Never run out of bullets.");
 
-        nd::theme::SetDim(Make(L"STATIC", L"", SS_LEFT | SS_PATHELLIPSIS, 12, 602, 540, 18, kStatus));
-        nd::theme::SetPrimary(Make(L"BUTTON", L"PLAY", BS_DEFPUSHBUTTON | WS_TABSTOP, 570, 594, 110, 36, kPlay));
+        AddSection(L"Help", L"Updates, bug reports and your achievements.");
+        Button(kCheckUpdates, L"Updates", L"Check", L"Looks for a new release on GitHub.");
+        Button(kReportBug, L"Report a bug", L"Open", L"Gathers the logs and opens the bug report page.");
+        Button(kAchievements, L"Achievements", L"Show", L"What you have unlocked so far.");
+
+        nd::ui::Make(s_window, Kind::Note, kUpdateText, L"", 420, 884, 830, 34);
+        nd::ui::Make(s_window, Kind::Foot, kHandheld, L"Handheld preset", 420, 936, 290, 50,
+                     L"For handheld PCs (Ryzen Z1 Extreme and similar): 720p upscaled with AMD FSR, FXAA, 40 FPS, render targets, shaders built before play.");
+        nd::ui::Make(s_window, Kind::Help, kHelp, L"", 1318, 690, 536, 130);
+        nd::ui::Make(s_window, Kind::Play, kPlay, L"Play", 1292, 856, 580, 164, L"Saves your settings and starts NeverDead.");
+        nd::ui::Make(s_window, Kind::Note, kStatus, L"", 96, 1034, 1160, 32);
+        for (int i = int(s_sections.size()); i-- > 0;)   // the sections come first for Tab and the arrow keys
+            SetWindowPos(Item(kTabFirst + i), HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+        ShowSection(0);
         UpdateStatus();
     }
 
@@ -1553,20 +1519,11 @@ namespace
     {
         switch (msg)
         {
-        case WM_HSCROLL:
-            if (HWND(lp) == Item(kSharpness)) UpdateValueLabel(kSharpness, kSharpnessValue, L"%");
-            else if (HWND(lp) == Item(kSensitivity)) UpdateValueLabel(kSensitivity, kSensitivityValue, L"");
-            else if (HWND(lp) == Item(kFov)) UpdateValueLabel(kFov, kFovValue, L"\u00B0");
-                else if (HWND(lp) == Item(kBrightness)) UpdateValueLabel(kBrightness, kBrightnessValue, L"");
-            else if (HWND(lp) == Item(kContrast)) UpdateValueLabel(kContrast, kContrastValue, L"%");
-            else if (HWND(lp) == Item(kGamma)) UpdateValueLabel(kGamma, kGammaValue, L"%");
-            else if (HWND(lp) == Item(kSaturation)) UpdateValueLabel(kSaturation, kSaturationValue, L"%");
-            else if (HWND(lp) == Item(kFilterStrength)) UpdateValueLabel(kFilterStrength, kFilterStrengthValue, L"%");
-            return 0;
         case WM_COMMAND:
             switch (LOWORD(wp))
             {
             case kPlay: Play(); return 0;
+            case kTabFirst ... kTabFirst + 15: ShowSection(LOWORD(wp) - kTabFirst); return 0;
             case kHandheld:
                 // Handheld PCs (Ryzen Z1 Extreme class): 720p + FSR, FXAA, 40 FPS,
                 // render target path, shaders built first.
@@ -1599,9 +1556,6 @@ namespace
                 case kMenuImportFolder: ImportSaves(false); break;
                 }
                 return 0;
-            case kCheats:
-                CheatsMenu();
-                return 0;
             case kClearShaders:
                 switch (ButtonMenu(kClearShaders, { { kMenuFreeSpace, L"Free up disk space..." },
                                                     { kMenuClearShaders, L"Clear the shader cache..." } }))
@@ -1618,32 +1572,31 @@ namespace
             case IDCANCEL: DestroyWindow(hwnd); return 0;
             }
             break;
-        case WM_CTLCOLORSTATIC:
-        case WM_CTLCOLORBTN:
-        case WM_CTLCOLORLISTBOX:
-        case WM_CTLCOLOREDIT:
-        {
-            LRESULT r = 0;
-            nd::theme::CtlColor(msg, wp, lp, r);
-            return r;
-        }
-        case WM_NOTIFY:
-        {
-            LRESULT r = 0;
-            if (nd::theme::Notify(lp, r))
-                return r;
+        case WM_MEASUREITEM:
+        case WM_DRAWITEM:
+            if (nd::ui::MenuMessage(msg, lp))
+                return TRUE;
             break;
-        }
+        case WM_ERASEBKGND: return 1;
         case WM_PAINT:
-            PaintBanner(hwnd);
+        {
+            PAINTSTRUCT ps;
+            HDC dc = BeginPaint(hwnd, &ps);
+            if (nd::ui::s_wall)
+                BitBlt(dc, 0, 0, nd::ui::s_wall->w, nd::ui::s_wall->h, nd::ui::s_wall->dc, 0, 0, SRCCOPY);
+            EndPaint(hwnd, &ps);
             return 0;
+        }
         case kUpdateResult:
         {
             std::unique_ptr<std::wstring> text(reinterpret_cast<std::wstring*>(lp));
             SetWindowTextW(Item(kUpdateText), text->c_str());
             EnableWindow(Item(kCheckUpdates), TRUE);
             if (s_updateAvailable)
-                SetWindowTextW(Item(kCheckUpdates), L"Update now");
+                {
+                nd::ui::Data(Item(kCheckUpdates))->button = L"Update now";
+                InvalidateRect(Item(kCheckUpdates), nullptr, FALSE);
+            }
             return 0;
         }
         case WM_CLOSE:
@@ -1686,12 +1639,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
     }
     s_ini.Load(s_iniPath);
 
-    HDC screen = GetDC(nullptr);
-    s_scale = GetDeviceCaps(screen, LOGPIXELSY) / 96.0;
-    ReleaseDC(nullptr, screen);
-    NONCLIENTMETRICSW ncm{ sizeof(ncm) };
-    SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(ncm), &ncm, 0);
-    s_font = CreateFontIndirectW(&ncm.lfMessageFont);
+    // The smaller windows need up to 640 x 490 at 100%.
+    const nd::theme::Screen screen = nd::theme::FitScreen(640, 490);
+    s_scale = screen.fit;
+    s_font = screen.font;
 
     WNDCLASSEXW wc{ sizeof(wc) };
     wc.lpfnWndProc = WndProc;
@@ -1711,20 +1662,11 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
     RegisterClassExW(&tc);
 
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-    LoadBanner();
-    {
-        // Leave the banner out on screens too short for the whole window
-        // (1366x768, or 1080p laptops at 125% and up).
-        RECT work{};
-        SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-        if (s_banner && S(kWindowHeight + kBannerHeight + 40) > work.bottom - work.top)
-        {
-            DeleteObject(s_banner);
-            s_banner = nullptr;
-            s_bannerHeight = 0;
-        }
-    }
-    RECT rc{ 0, 0, S(690), S(kWindowHeight + s_bannerHeight) };
+    nd::ui::Register(instance);
+    // 1080 x 608 at 100%; smaller on screens too short for it.
+    nd::ui::s_k = float(std::min({ 0.5625 * screen.scale, screen.h / 1080.0, screen.w / 1920.0 }));
+    PaintBackground();
+    RECT rc{ 0, 0, nd::ui::K(1920), nd::ui::K(1080) };
     DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
     AdjustWindowRect(&rc, style, FALSE);
     int w = rc.right - rc.left, h = rc.bottom - rc.top;
@@ -1747,6 +1689,10 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
         for (int i = 1; argv && i + 1 < argc; i++)
             if (!wcscmp(argv[i], L"--snapshot"))
             {
+                if (i + 2 < argc)   // --snapshot <file.png> <section>
+                    ShowSection(_wtoi(argv[i + 2]));
+                if (i + 3 < argc && size_t(_wtoi(argv[i + 3])) < s_sections[size_t(s_section)].rows.size())   // ... <chosen row>
+                    nd::ui::Light(s_sections[size_t(s_section)].rows[size_t(_wtoi(argv[i + 3]))]);
                 UpdateWindow(s_window);
                 MSG pending;
                 for (int n = 0; n < 50 && PeekMessageW(&pending, nullptr, 0, 0, PM_REMOVE); n++)

@@ -44,6 +44,9 @@
 // unless it ends with EXIT. Steps, separated by commas:
 //   A, START, ...       tap the button (held 0.2 s; the step takes 2 s); A+B taps both
 //   WAIT:5              nothing for 5 s
+//   TAP:DOWN:0.3        a quick tap (0.08 s), the next step 0.3 s after it
+//   MENU                open or close the F1 menu
+//   PROMPTS:n           change the button prompts option (0-3)
 //   HOLD:RT:3           hold a button (or LT / RT) for 3 s
 //   MOVE:UP:3           left stick UP / DOWN / LEFT / RIGHT for 3 s
 //   LOOK:LEFT:1         right stick likewise
@@ -74,7 +77,7 @@ namespace nd
 
         struct AutoPress
         {
-            enum class Kind { Tap, Wait, Hold, Move, Look, Exit };
+            enum class Kind { Tap, QuickTap, Wait, Hold, Move, Look, Menu, Prompts, Exit };
             struct Step { Kind kind; uint16_t bits; int trigger; int dx, dy; double seconds; };
             std::vector<Step> steps;
             double delay = 50.0, total = 0;
@@ -142,6 +145,16 @@ namespace nd
                     bool ok = false;
                     if (part[0] == "EXIT")
                         step.kind = Kind::Exit, step.seconds = 0, ok = true;
+                    else if (part[0] == "MENU")
+                        step.kind = Kind::Menu, ok = true;
+                    else if (part[0] == "PROMPTS" && part.size() == 2)
+                        step.kind = Kind::Prompts, step.trigger = std::atoi(part[1].c_str()), ok = true;
+                    else if (part[0] == "TAP" && part.size() == 3)
+                    {
+                        step.kind = Kind::QuickTap;
+                        step.seconds = std::atof(part[2].c_str());
+                        ok = Button(part[1], step.bits, step.trigger);
+                    }
                     else if (part[0] == "WAIT" && part.size() == 2)
                         step.kind = Kind::Wait, step.seconds = std::atof(part[1].c_str()), ok = true;
                     else if (part[0] == "HOLD" && part.size() == 3)
@@ -201,8 +214,12 @@ namespace nd
                     {
                         s_logged = i;
                         Log("Autopress: step %zu of %zu", i + 1, steps.size());
+                        if (st.kind == Kind::Menu)
+                            renderer::ToggleOverlay();
+                        if (st.kind == Kind::Prompts)
+                            options::SetButtonPrompts(st.trigger);
                     }
-                    bool down = st.kind == Kind::Hold || (st.kind == Kind::Tap && t < 0.2);
+                    bool down = st.kind == Kind::Hold || (st.kind == Kind::Tap && t < 0.2) || (st.kind == Kind::QuickTap && t < 0.08);
                     if (down)
                     {
                         bits |= st.bits;
@@ -219,6 +236,9 @@ namespace nd
             }
         };
         const AutoPress& Auto() { static AutoPress a; return a; }
+        std::atomic<bool> s_scriptRunning{ false };
+        std::atomic<uint16_t> s_scriptButtons{ 0 };   // what the script holds now
+        std::atomic<int16_t> s_scriptLx{ 0 }, s_scriptLy{ 0 };
 
         // ---- Recording and replay (ND_RECORD_INPUT / ND_REPLAY) ----
         // One line per change: seconds since launch, buttons (hex), LT, RT, LX, LY, RX, RY.
@@ -1259,7 +1279,12 @@ namespace nd
             if (t > 0.3 && std::fmod(t, 0.4) < 0.1)
                 extra |= kA;
         }
-        Auto().Now(extra, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
+        uint16_t scripted = 0;
+        s_scriptRunning = Auto().Now(scripted, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
+        s_scriptButtons = scripted;
+        s_scriptLx = s_scriptRunning ? klx : int16_t(0);
+        s_scriptLy = s_scriptRunning ? kly : int16_t(0);
+        extra |= scripted;
         Replaying().Now(extra, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
 #ifdef _WIN32
         extra |= KeyboardButtons(out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
@@ -1320,6 +1345,13 @@ namespace nd
     bool OverlayPadState(HostPadState& out)
     {
         out = {};
+        if (s_scriptRunning)   // ND_AUTOPRESS drives the menu alone, so a test run is repeatable
+        {
+            out.buttons = s_scriptButtons;
+            out.lx = s_scriptLx;
+            out.ly = s_scriptLy;
+            return true;
+        }
         bool any = false;
         auto add = [&](const HostPadState& s) {
             any = true;

@@ -409,7 +409,7 @@ namespace nd::options
     }
 
     // F1 "Reset to defaults": every option back to its default, except key
-    // bindings, the window / display and the graphics card's resolution,
+    // and mouse bindings, the window / display and the graphics card's resolution,
     // anti-aliasing and filter (chosen for it at the first start).
     void ResetDefaults()
     {
@@ -421,7 +421,7 @@ namespace nd::options
             Log("Options: reset to defaults skipped (%zu / %zu lines)", def.size(), cur.size());
             return;
         }
-        static const char* kKeep[] = { "key_", "monitor", "music_folder", "fullscreen", "remember_window", "window_",
+        static const char* kKeep[] = { "key_", "mouse_left", "mouse_right", "mouse_middle", "mouse_back", "mouse_forward", "monitor", "music_folder", "fullscreen", "remember_window", "window_",
                                        "resolution_scale", "antialiasing", "filter " , "filter=" };
         std::string text;
         for (size_t i = 0; i < def.size(); i++)
@@ -465,7 +465,8 @@ namespace nd::options
 
     void Load()
     {
-        if (s_defaults.empty())
+        const bool starting = s_defaults.empty();   // false: ResetDefaults, with the game running
+        if (starting)
             s_defaults = WrittenText();
         FILE* f = std::fopen(kFile, "r");
         if (!f)
@@ -636,8 +637,11 @@ namespace nd::options
             s_fps = Valid(std::atoi(v));
         if (const char* v = std::getenv("ND_RES_SCALE"))
             s_scale = Clamp(std::atoi(v), 1, 3);
-        s_scaleRunning = s_scale;
-        renderer::SetResolutionScale(uint32_t(s_scale));
+        if (starting)
+        {
+            s_scaleRunning = s_scale;
+            renderer::SetResolutionScale(uint32_t(s_scale));
+        }
         if (const char* v = std::getenv("ND_GPU_WAIT"))
             s_gpuWait = std::atoi(v) != 0;
         if (const char* v = std::getenv("ND_ADAPTIVE_WATCH"))
