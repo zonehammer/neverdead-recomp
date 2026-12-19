@@ -176,6 +176,10 @@ if(WIN32)
     target_compile_definitions(NeverDeadLauncher PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN)
     target_include_directories(NeverDeadLauncher PRIVATE ${ND_VERSION_INCLUDE} ${CMAKE_SOURCE_DIR}/runtime/src)
     target_link_libraries(NeverDeadLauncher PRIVATE comctl32 comdlg32 shell32 winhttp advapi32 winmm ole32 windowscodecs uuid dxgi)
+    if(ND_HAVE_SDL)   # controllers in the launcher, as in the game
+        target_link_libraries(NeverDeadLauncher PRIVATE SDL2::SDL2-static)
+        target_compile_definitions(NeverDeadLauncher PRIVATE LAUNCHER_HAVE_SDL=1)
+    endif()
     # Icon: launcher/game.ico, or your own launcher/launcher.ico (not in git) instead.
     if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher.ico)
         set_source_files_properties(launcher/launcher.rc PROPERTIES COMPILE_DEFINITIONS ND_LAUNCHER_ICON

@@ -14,7 +14,7 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-**1.2.0 released.** Playable from the title screen through gameplay with picture, audio,
+**1.2.1 released.** Playable from the title screen through gameplay with picture, audio,
 input and saves. Settings are in the launcher (before play) and the F1 menu (in game).
 
 What's done:
@@ -50,7 +50,7 @@ What's done:
 
 Next:
 
-- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds); 1.1.6: cheats and a toughness slider; 1.1.7: no more automatic screenshots (a picture of the screen every 5 s, several GB); 1.1.8: the F1 menu works with a controller (hold Back + Start); 1.2.0: new look for the F1 menu and the launcher
+- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds); 1.1.6: cheats and a toughness slider; 1.1.7: no more automatic screenshots (a picture of the screen every 5 s, several GB); 1.1.8: the F1 menu works with a controller (hold Back + Start); 1.2.0: new look for the F1 menu and the launcher; 1.2.1: controller support is back in the launcher (the updated launcher in 1.2.0 removed it by accident)
 - [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
       (texture cache size on shared memory)
 - [ ] Confirm game speed at 40 and 120 FPS through a full level
