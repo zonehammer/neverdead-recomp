@@ -191,10 +191,10 @@ if(WIN32)
     set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/launcher)
     target_compile_definitions(NeverDeadLauncher PRIVATE ND_VI_LAUNCHER)
     # The launcher's banner (the project's own art, not the game's) goes next to it, if there is one.
-    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.jpg)
+    if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.png)
     add_custom_command(TARGET NeverDeadLauncher POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.jpg
-                $<TARGET_FILE_DIR:NeverDeadLauncher>/launcher_banner.jpg)
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/launcher/launcher_banner.png
+                $<TARGET_FILE_DIR:NeverDeadLauncher>/launcher_banner.png)
     endif()
     if(MINGW)
         # Release builds drop the symbol/debug sections (smaller, fewer antivirus false positives).
