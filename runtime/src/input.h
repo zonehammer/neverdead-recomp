@@ -36,4 +36,8 @@ namespace nd
     // since its last call; false if the mouse isn't aiming. Calling it also keeps
     // the mouse away from the right stick for the next 300 ms.
     bool TakeLookDelta(double& dx, double& dy);
+    // The camera isn't taking the look stick now: the mouse goes back to it at once.
+    void EndLook();
+    // The mouse is pushing the emulated right stick.
+    bool MouseOnStick();
 }

@@ -50,6 +50,10 @@
 //   HOLD:RT:3           hold a button (or LT / RT) for 3 s
 //   MOVE:UP:3           left stick UP / DOWN / LEFT / RIGHT for 3 s
 //   LOOK:LEFT:1         right stick likewise
+//   HOLD:LT:3:LEFT      hold a button with the right stick pushed (sword swings)
+//   MOUSE:x:y[:s]       move the mouse by that many counts, over s seconds (native look only)
+//   MOUSEBG:x:y:s       the same, with the following steps run meanwhile
+//   FPS:n               change the frame rate option
 //   EXIT                quit cleanly (logs "Autopress: script finished")
 // tools/soak_test.py uses this to play through the menus and the first level.
 //
@@ -75,9 +79,43 @@ namespace nd
 
         const auto s_start = std::chrono::steady_clock::now();
 
+        // ND_SCRIPT_ONLY=1 (tests): the real controllers, keyboard and mouse are left
+        // alone, so a test copy can run while the PC is in use.
+        bool ScriptOnly()
+        {
+            static const bool on = [] {
+                const char* v = std::getenv("ND_SCRIPT_ONLY");
+                return v && v[0] == '1';
+            }();
+            return on;
+        }
+
+        // ND_AUTOPRESS MOUSE steps: counts handed to TakeLookDelta over a time.
+        std::mutex s_testMouseLock;
+        struct TestMouse { int x = 0, y = 0, sentX = 0, sentY = 0; double begin = 0, seconds = 0; } s_testMouse;
+
+        double TestClock() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - s_start).count(); }
+
+        void StartTestMouse(int x, int y, double seconds)
+        {
+            std::lock_guard lock(s_testMouseLock);
+            s_testMouse = { x, y, 0, 0, TestClock(), seconds };
+        }
+
+        bool TakeTestMouse(double& dx, double& dy)
+        {
+            std::lock_guard lock(s_testMouseLock);
+            TestMouse& m = s_testMouse;
+            double part = m.seconds > 0 ? std::min(1.0, (TestClock() - m.begin) / m.seconds) : 1.0;
+            int x = int(std::lround(m.x * part)), y = int(std::lround(m.y * part));
+            dx = x - m.sentX, dy = y - m.sentY;
+            m.sentX = x, m.sentY = y;
+            return dx != 0 || dy != 0;
+        }
+
         struct AutoPress
         {
-            enum class Kind { Tap, QuickTap, Wait, Hold, Move, Look, Menu, Prompts, Exit };
+            enum class Kind { Tap, QuickTap, Wait, Hold, Move, Look, Menu, Prompts, Mouse, Fps, Exit };
             struct Step { Kind kind; uint16_t bits; int trigger; int dx, dy; double seconds; };
             std::vector<Step> steps;
             double delay = 50.0, total = 0;
@@ -155,13 +193,26 @@ namespace nd
                         step.seconds = std::atof(part[2].c_str());
                         ok = Button(part[1], step.bits, step.trigger);
                     }
+                    else if (part[0] == "FPS" && part.size() == 2)
+                        step.kind = Kind::Fps, step.trigger = std::atoi(part[1].c_str()), ok = true;
+                    else if ((part[0] == "MOUSE" || part[0] == "MOUSEBG") && (part.size() == 3 || part.size() == 4))
+                    {
+                        step.kind = Kind::Mouse;
+                        step.dx = std::atoi(part[1].c_str()), step.dy = std::atoi(part[2].c_str());
+                        step.trigger = part.size() == 4 ? int(std::atof(part[3].c_str()) * 1000) : 0;
+                        step.seconds = 1.0 + step.trigger / 1000.0;
+                        if (part[0] == "MOUSEBG")   // the next steps run while it moves
+                            step.seconds = 0.1;
+                        ok = true;
+                    }
                     else if (part[0] == "WAIT" && part.size() == 2)
                         step.kind = Kind::Wait, step.seconds = std::atof(part[1].c_str()), ok = true;
-                    else if (part[0] == "HOLD" && part.size() == 3)
+                    else if (part[0] == "HOLD" && (part.size() == 3 || part.size() == 4))
                     {
                         step.kind = Kind::Hold;
                         step.seconds = std::atof(part[2].c_str());
-                        ok = Button(part[1], step.bits, step.trigger);
+                        ok = Button(part[1], step.bits, step.trigger) &&
+                             (part.size() == 3 || Direction(part[3], step.dx, step.dy));
                     }
                     else if ((part[0] == "MOVE" || part[0] == "LOOK") && part.size() == 3)
                     {
@@ -218,6 +269,10 @@ namespace nd
                             renderer::ToggleOverlay();
                         if (st.kind == Kind::Prompts)
                             options::SetButtonPrompts(st.trigger);
+                        if (st.kind == Kind::Fps)
+                            options::SetFps(st.trigger);
+                        if (st.kind == Kind::Mouse)
+                            StartTestMouse(st.dx, st.dy, st.trigger / 1000.0);
                     }
                     bool down = st.kind == Kind::Hold || (st.kind == Kind::Tap && t < 0.2) || (st.kind == Kind::QuickTap && t < 0.08);
                     if (down)
@@ -230,6 +285,8 @@ namespace nd
                         lx = int16_t(st.dx * 32767), ly = int16_t(st.dy * 32767);
                     if (st.kind == Kind::Look)
                         rx = int16_t(st.dx * 20000), ry = int16_t(st.dy * 20000);
+                    if (st.kind == Kind::Hold && (st.dx || st.dy))
+                        rx = int16_t(st.dx * 32767), ry = int16_t(st.dy * 32767);
                     return true;
                 }
                 return false;
@@ -1046,18 +1103,102 @@ namespace nd
         s_introPlaying = playing;
     }
 
+#ifdef _WIN32
+    namespace
+    {
+        // Raw mouse counts (WM_INPUT), read on a hidden message-only window of their
+        // own, so the native look gets the mouse's own movement: no Windows pointer
+        // speed or "Enhance pointer precision" acceleration, unlike the cursor.
+        std::atomic<long long> s_rawX{ 0 }, s_rawY{ 0 };
+        std::atomic<bool> s_rawOk{ false };
+
+        LRESULT CALLBACK RawWndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+        {
+            if (msg == WM_INPUT)
+            {
+                RAWINPUT ri;
+                UINT size = sizeof(ri);
+                if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, &ri, &size, sizeof(RAWINPUTHEADER)) != UINT(-1) &&
+                    ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+                {
+                    s_rawX += ri.data.mouse.lLastX;
+                    s_rawY += ri.data.mouse.lLastY;
+                }
+            }
+            return DefWindowProcW(hwnd, msg, wp, lp);
+        }
+
+        void StartRawMouse()
+        {
+            static std::once_flag once;
+            std::call_once(once, [] {
+                if (std::getenv("ND_NO_RAW_MOUSE"))
+                    return;
+                std::thread([] {
+                    WNDCLASSW wc{};
+                    wc.lpfnWndProc = RawWndProc;
+                    wc.hInstance = GetModuleHandleW(nullptr);
+                    wc.lpszClassName = L"NeverDeadRawMouse";
+                    RegisterClassW(&wc);
+                    HWND hwnd = CreateWindowExW(0, wc.lpszClassName, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, wc.hInstance, nullptr);
+                    RAWINPUTDEVICE rid{ 0x01, 0x02, RIDEV_INPUTSINK, hwnd };   // generic desktop / mouse
+                    if (!hwnd || !RegisterRawInputDevices(&rid, 1, sizeof(rid)))
+                    {
+                        Log("Raw mouse: unavailable (error %lu); native look uses the cursor", GetLastError());
+                        return;
+                    }
+                    s_rawOk = true;
+                    Log("Raw mouse: on");
+                    MSG m;
+                    while (GetMessageW(&m, nullptr, 0, 0) > 0)
+                        DispatchMessageW(&m);
+                }).detach();
+            });
+        }
+    }
+#endif
+
     bool TakeLookDelta(double& dx, double& dy)
     {
         dx = dy = 0;
 #ifdef _WIN32
+        StartRawMouse();
         std::lock_guard lock(s_mouseLock);
-        s_mouse.lastLook = std::chrono::steady_clock::now();
-        if (!s_mouse.captured || !options::MouseAim())
+        auto now = std::chrono::steady_clock::now();
+        const bool resumed = now - s_mouse.lastLook > std::chrono::milliseconds(300);
+        s_mouse.lastLook = now;
+        long long rx = s_rawX.exchange(0), ry = s_rawY.exchange(0);
+        if (TakeTestMouse(dx, dy))
+            return true;
+        if (ScriptOnly() || !s_mouse.captured || !options::MouseAim())
             return false;
-        dx = s_mouse.lookX;
-        dy = s_mouse.lookY;
+        double cx = s_mouse.lookX, cy = s_mouse.lookY;
         s_mouse.lookX = s_mouse.lookY = 0;
+        if (resumed)   // what moved while the camera wasn't asking (a menu, a scene, a swing) isn't a turn
+            return true;
+        dx = s_rawOk ? double(rx) : cx;
+        dy = s_rawOk ? double(ry) : cy;
         return true;
+#else
+        return TakeTestMouse(dx, dy);
+#endif
+    }
+
+    void EndLook()
+    {
+#ifdef _WIN32
+        std::lock_guard lock(s_mouseLock);
+        s_mouse.lastLook = {};
+        s_mouse.lookX = s_mouse.lookY = 0;
+#endif
+        StartTestMouse(0, 0, 0);
+    }
+
+    bool MouseOnStick()
+    {
+#ifdef _WIN32
+        std::lock_guard lock(s_mouseLock);
+        return s_mouse.stickX != 0 || s_mouse.stickY != 0;
 #else
         return false;
 #endif
@@ -1245,6 +1386,8 @@ namespace nd
             out.ry = s.Gamepad.sThumbRY;
         }
 #endif
+        if (ScriptOnly())
+            out = {};
         if (player != 0)
             return connected;
         user = 0;
@@ -1287,7 +1430,8 @@ namespace nd
         extra |= scripted;
         Replaying().Now(extra, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
 #ifdef _WIN32
-        extra |= KeyboardButtons(out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
+        if (!ScriptOnly())
+            extra |= KeyboardButtons(out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
 #endif
         // Keyboard / mouse sticks win over a resting controller stick.
         auto merge = [](int16_t& pad, int16_t kb) {

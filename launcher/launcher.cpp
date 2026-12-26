@@ -115,7 +115,7 @@ namespace
     {
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kSharpnessValue, kAntialiasing,
-        kMouseAim, kSensitivity, kSensitivityValue, kInvertY,
+        kMouseAim, kSensitivity, kSensitivityValue, kInvertY, kNativeLook,
         kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kBrightnessValue, kContrast, kContrastValue, kGamma, kGammaValue, kSaturation, kSaturationValue, kFov, kFovValue, kAsyncShaders, kShaderPreload, kLanguage,
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
@@ -566,6 +566,7 @@ namespace
         s_ini.Set("field_of_view", Pos(kFov));
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
+        s_ini.Set("mouse_native", Checked(kNativeLook));
         s_ini.Set("shader_cache", Checked(kShaderCache));
         s_ini.Set("achievement_popups", Checked(kPopups));
         s_ini.Set("skip_intro", Checked(kSkipIntro));
@@ -1480,6 +1481,8 @@ namespace
         Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
         Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
         Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");
+        Check(kNativeLook, L"Native mouse look", ini.Get("mouse_native", 1) != 0,
+              L"The mouse turns the camera directly, always by the same angle. Off: it acts as the right stick.");
         Button(kKeyboard, L"Key bindings", L"Change", L"Which key or mouse button does what.");
         Button(kPadTest, L"Controller test", L"Open", L"Shows what the game sees from your controllers.");
 

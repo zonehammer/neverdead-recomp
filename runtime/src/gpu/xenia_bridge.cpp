@@ -2254,6 +2254,12 @@ namespace
                 bool invert = nd::options::MouseInvertY();
                 if (RowCheck("Invert mouse Y", &invert, "Moving the mouse up looks down."))
                     nd::options::SetMouseInvertY(invert);
+#if GAME_ND
+                bool native = nd::options::MouseNative();
+                if (RowCheck("Native mouse look", &native,
+                             "The mouse turns the camera directly, always by the same angle. Off: it acts as the right stick."))
+                    nd::options::SetMouseNative(native);
+#endif
 #if GAME_DS || GAME_FR
                 bool native = nd::options::MouseNative();
                 if (RowCheck("Native mouse look", &native,

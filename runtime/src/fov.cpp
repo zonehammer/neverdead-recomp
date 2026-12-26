@@ -150,6 +150,8 @@ namespace
 {
     constexpr uint32_t kCameraPtr = 0x8287CC38;
     float s_widenedVfov = -1;   // camera +268 after our last widened set
+    constexpr double kNormalVfov = 0.8378;            // 48 degrees, radians
+    std::atomic<double> s_gameVfov{ kNormalVfov };
 
     // f1 is the full FOV in radians (the setter stores half of it); f2 is a
     // fraction the setter multiplies by the screen aspect (*0x8287CC44).
@@ -177,9 +179,22 @@ namespace
     }
 }
 
+namespace nd::game
+{
+    // How much smaller the view is while zoomed in: 1 normally, never above 1.
+    double ZoomScale()
+    {
+        double s = std::tan(s_gameVfov.load(std::memory_order_relaxed) / 2) / std::tan(kNormalVfov / 2);
+        return s < 0.05 ? 0.05 : s > 0.999 ? 1.0 : s;
+    }
+}
+
 extern "C" void __imp__sub_821E6938(PPCContext& ctx, uint8_t* base);
 PPC_FUNC(sub_821E6938)
 {
+    // The gameplay camera's own field of view, before ours widens it (nd_mouselook.cpp).
+    if (uint32_t(ctx.lr) == 0x825E8DB8 && ctx.f1.f64 > 0.01 && ctx.f1.f64 < 3.0)
+        s_gameVfov.store(ctx.f1.f64, std::memory_order_relaxed);
     bool widened = WidenSetter(ctx, base);
     __imp__sub_821E6938(ctx, base);
     NoteSet(base, widened);
