@@ -41,7 +41,7 @@ The F1 menu over the running game, and the game itself:
 
 At 21:9:
 
-<img src="docs/screenshots/ultrawide.jpg" alt="The Asylum at 21:9">
+<img src="docs/screenshots/ultrawide.jpg" alt="The Prologue at 21:9">
 
 ## Features
 
