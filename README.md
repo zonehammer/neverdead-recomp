@@ -14,7 +14,7 @@ extracts your disc and generates the C++ on your machine; neither is ever commit
 
 ## Status
 
-**1.2.1 released.** Playable from the title screen through gameplay with picture, audio,
+**1.3.0 released.** Playable from the title screen through gameplay with picture, audio,
 input and saves. Settings are in the launcher (before play) and the F1 menu (in game).
 
 What's done:
@@ -29,6 +29,8 @@ What's done:
 - [x] Sliders from 0 to 200% for the game's own effects: bloom, depth of field, colour tint, ambient shadows, fog,
       light shafts and light glow (100% = as the game made them)
 - [x] Splash screen while the game starts (4 seconds, then it fades; `ND_NO_SPLASH=1` turns it off)
+- [x] True mouse aim: the mouse turns the camera directly, the same angle for the same movement at any frame rate
+      (**Native mouse look** in F1 > Controls and the launcher, on by default)
 - [x] Button prompts: Automatic, Xbox, PlayStation or keyboard / mouse (drawn in, no PS3 disc needed)
 - [x] Screen filters with a strength slider (0 to 200%), the same in the launcher and the F1 menu:
       Grindhouse, Immortal, Demon Hunter, Archive Reel, Arcade, Night Vision, Blood Rage,
@@ -55,7 +57,10 @@ What's done:
 
 Next:
 
-- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds); 1.1.6: cheats and a toughness slider; 1.1.7: no more automatic screenshots (a picture of the screen every 5 s, several GB); 1.1.8: the F1 menu works with a controller (hold Back + Start); 1.2.0: new look for the F1 menu and the launcher; 1.2.1: controller support is back in the launcher (the updated launcher in 1.2.0 removed it by accident)
+- [x] First release (1.0.0); 1.1.0: Immortal Edition F1 menu, 40 FPS handheld preset; 1.1.1: no FPS drop with the sword (controller reads), ROV setting kept; 1.1.2: FOV above 77 without pop-in at the screen edges; 1.1.3: no exploded or see-through models after pausing, FOV no longer widens on every pause, much lower CPU use (frame limiter and idle threads sleep instead of spinning), fast memory tracking removed; 1.1.4: Setup works with LLVM installed but not Visual Studio's C++ tools; 1.1.5: even frame pacing with V-Sync on fixed-refresh screens (40 FPS on 120 Hz handhelds); 1.1.6: cheats and a toughness slider; 1.1.7: no more automatic screenshots (a picture of the screen every 5 s, several GB); 1.1.8: the F1 menu works with a controller (hold Back + Start); 1.2.0: new look for the F1 menu and the launcher; 1.2.1: controller support is back in the launcher (the updated launcher in 1.2.0 removed it by accident); 1.3.0: true mouse aim, ultrawide, 0 to 200% sliders for the game's own effects and the screen filters, splash screen
+- [ ] Ultrawide: check the markers on enemies and objects, and the levels after the start of the Asylum (tested so far:
+      the Prologue and the start of the Asylum, at 21:9 and 32:9)
+- [ ] Test ultrawide, the effect sliders and the splash screen on Linux (Proton)
 - [ ] Test the handheld preset on a Ryzen Z1 Extreme under Bazzite (Proton) and tune it
       (texture cache size on shared memory)
 - [ ] Confirm game speed at 40 and 120 FPS through a full level
