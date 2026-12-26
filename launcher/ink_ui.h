@@ -191,11 +191,27 @@ namespace nd::ui
         DIBSECTION d{};
         if (art && GetObjectW(art, sizeof(d), &d) && d.dsBm.bmBits && d.dsBm.bmBitsPixel == 32)
         {
-            splat(88, 5, 1300, 560, 2.5f, ink::kPurple);
-            // Torn out and stuck on: its shadow, the white of the paper, then the picture.
             const uint8_t* from = static_cast<const uint8_t*>(d.dsBm.bmBits);
             const int w = d.dsBm.bmWidth, h = d.dsBm.bmHeight, x0 = K(kArtX);
-            for (int y = 0; y < h + K(24); y++)
+            // A picture with its own transparency is painted straight onto the wall.
+            bool cutOut = false;
+            for (int y = 0; y < h && !cutOut; y++)
+                for (int x = 0; x < w && !cutOut; x++)
+                    cutOut = from[size_t(y) * d.dsBm.bmWidthBytes + size_t(x) * 4 + 3] < 255;
+            splat(88, 5, 1300, 560, 2.5f, ink::kPurple);
+            for (int y = 0; cutOut && y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    const uint8_t* p = from + size_t(y) * d.dsBm.bmWidthBytes + size_t(x) * 4;
+                    const int a = p[3];
+                    if (!a)
+                        continue;
+                    // The picture is premultiplied; Blend wants the plain colour.
+                    auto plain = [a](int v) { return std::min(255, (v * 255 + a / 2) / a); };
+                    c.Blend(x0 + x, y, RGB(plain(p[2]), plain(p[1]), plain(p[0])), a / 255.0f);
+                }
+            // Any other is torn out and stuck on: its shadow, the white of the paper, then the picture.
+            for (int y = 0; !cutOut && y < h + K(24); y++)
                 for (int x = -K(24); x < w; x++)
                 {
                     const float ux = x / s_k, uy = y / s_k;
@@ -210,7 +226,8 @@ namespace nd::ui
                         c.Blend(x0 + x, y, RGB(p[2], p[1], p[0]), ink::Clamp01((in - rim) * s_k));
                     }
                 }
-            splat(26, 8, 1868, 668, 0.4f, ink::kPurple);
+            if (!cutOut)
+                splat(26, 8, 1868, 668, 0.4f, ink::kPurple);
         }
         else
         {
