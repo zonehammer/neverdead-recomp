@@ -54,6 +54,8 @@
 //   MOUSE:x:y[:s]       move the mouse by that many counts, over s seconds (native look only)
 //   MOUSEBG:x:y:s       the same, with the following steps run meanwhile
 //   FPS:n               change the frame rate option
+//   EFFECT:n:percent    one of the game's picture effects (effects.h, from 0)
+//   FILTER:n:percent    screen filter n at that strength
 //   EXIT                quit cleanly (logs "Autopress: script finished")
 // tools/soak_test.py uses this to play through the menus and the first level.
 //
@@ -115,7 +117,7 @@ namespace nd
 
         struct AutoPress
         {
-            enum class Kind { Tap, QuickTap, Wait, Hold, Move, Look, Menu, Prompts, Mouse, Fps, Exit };
+            enum class Kind { Tap, QuickTap, Wait, Hold, Move, Look, Menu, Prompts, Mouse, Fps, Effect, Filter, Exit };
             struct Step { Kind kind; uint16_t bits; int trigger; int dx, dy; double seconds; };
             std::vector<Step> steps;
             double delay = 50.0, total = 0;
@@ -192,6 +194,12 @@ namespace nd
                         step.kind = Kind::QuickTap;
                         step.seconds = std::atof(part[2].c_str());
                         ok = Button(part[1], step.bits, step.trigger);
+                    }
+                    else if ((part[0] == "EFFECT" || part[0] == "FILTER") && part.size() == 3)
+                    {
+                        step.kind = part[0] == "EFFECT" ? Kind::Effect : Kind::Filter;
+                        step.dx = std::atoi(part[1].c_str()), step.dy = std::atoi(part[2].c_str());
+                        ok = true;
                     }
                     else if (part[0] == "FPS" && part.size() == 2)
                         step.kind = Kind::Fps, step.trigger = std::atoi(part[1].c_str()), ok = true;
@@ -271,6 +279,10 @@ namespace nd
                             options::SetButtonPrompts(st.trigger);
                         if (st.kind == Kind::Fps)
                             options::SetFps(st.trigger);
+                        if (st.kind == Kind::Effect)
+                            options::SetEffect(st.dx, st.dy), renderer::RefreshOptions(), Log("Input: effect %d at %d%%", st.dx, st.dy);
+                        if (st.kind == Kind::Filter)
+                            options::SetScreenFilter(st.dx, st.dy), renderer::RefreshOptions(), Log("Input: filter %d at %d%%", st.dx, st.dy);
                         if (st.kind == Kind::Mouse)
                             StartTestMouse(st.dx, st.dy, st.trigger / 1000.0);
                     }

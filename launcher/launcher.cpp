@@ -6,6 +6,7 @@
 #endif
 #define NOMINMAX
 #include "nd_version.h"
+#include "effects.h"
 #include "keybinds.h"
 #include "gpu_info.h"
 #include "maintenance.h"
@@ -120,9 +121,10 @@ namespace
         kScreenFilter, kFilterStrength, kFilterStrengthValue, kRememberWindow,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kWidescreen, kRenderPath, kHandheld, kVibration, kNoLimbLoss, kToughness, kInfiniteHealth, kNoDamage, kInfiniteAmmo,
+        kMonitor, kPadTest, kAchievements, kUltrawide, kRenderPath, kHandheld, kVibration, kNoLimbLoss, kToughness, kInfiniteHealth, kNoDamage, kInfiniteAmmo,
         kHelp, kTabFirst,   // the sections, in order
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
+        kEffectFirst = 600,                    // one slider per effect (effects.h)
         kKeyFirst = 300,                       // one combo per keybinds action
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
         kMouseFirst = 400,                     // one combo per mouse button
@@ -554,7 +556,9 @@ namespace
         s_ini.Set("screen_filter", Selected(kScreenFilter));
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
         s_ini.Set("remember_window", Checked(kRememberWindow));
-        s_ini.Set("widescreen", Checked(kWidescreen));
+        s_ini.Set("ultrawide", Selected(kUltrawide));
+        for (int i = 0; i < nd::effects::kCount; i++)
+            s_ini.Set(nd::effects::kEffects[i].key, (Pos(kEffectFirst + i) + nd::effects::kStep / 2) / nd::effects::kStep * nd::effects::kStep);
         s_ini.Set("rov_path", Selected(kRenderPath) == 1);
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("no_limb_loss", Checked(kNoLimbLoss));
@@ -1428,8 +1432,8 @@ namespace
         Check(kRememberWindow, L"Remember window", ini.Get("remember_window", 1) != 0, L"The window reopens at the size and position you left it.");
         Combo(kResolution, L"Resolution", { L"720p (original)", L"1440p", L"2160p (4K)" }, clampIni("resolution_scale", 1, 1, 3) - 1,
               L"The game renders at this resolution.");
-        // Ultrawide: the game window opens at the screen's shape (21:9, 32:9) at startup.
-        Check(kWidescreen, L"Ultrawide", ini.Get("widescreen", 0) != 0, L"Fills 21:9 and 32:9 screens with a wider view.");
+        Combo(kUltrawide, L"Picture shape", { L"16:9 (original)", L"Automatic", L"21:9", L"32:9" }, clampIni("ultrawide", 1, 0, 3),
+              L"Wider screens see more at the sides. Menus stay in the middle.");
         Slider(kFov, L"Field of view", 50, 170, clampIni("field_of_view", 77, 50, 170), L"\u00B0",
                L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 77 is the game's own.");
         Check(kVsync, L"V-Sync", ini.Get("vsync", 0) != 0, L"No tearing. Turn off for G-Sync / FreeSync.");
@@ -1448,8 +1452,16 @@ namespace
                                                  L"Archive Reel (old film)", L"Arcade (CRT)", L"Night Vision", L"Blood Rage (red pulse)",
                                                  L"Noir (black and white)", L"Vivid (rich colour)" }, clampIni("screen_filter", 0, 0, 9),
               L"A look laid over the final picture.");
-        Slider(kFilterStrength, L"Filter strength", 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%", L"How strong the screen filter is.");
+        Slider(kFilterStrength, L"Filter strength", 0, 200, clampIni("screen_filter_strength", 100, 0, 200), L"%", L"How strong the screen filter is. 100% is normal.");
         Check(kAniso, L"16x texture filtering", ini.Get("anisotropic_filtering", 1) != 0, L"Sharper floors and walls seen at an angle; costs very little.");
+
+        AddSection(L"Effects", L"The game's own effects, from 0 to 200%.");
+        for (int i = 0; i < nd::effects::kCount; i++)
+        {
+            const nd::effects::Effect& e = nd::effects::kEffects[i];
+            const std::wstring name(e.name, e.name + std::strlen(e.name)), help(e.help, e.help + std::strlen(e.help));
+            Slider(kEffectFirst + i, name.c_str(), 0, nd::effects::kMax, clampIni(e.key, 100, 0, nd::effects::kMax), L"%", help.c_str());
+        }
 
         AddSection(L"Performance", L"Frame rate and shader loading.");
         int fps = ini.Get("fps", 30), fpsIndex = -1;

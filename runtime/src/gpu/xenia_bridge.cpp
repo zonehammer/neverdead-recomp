@@ -23,6 +23,7 @@ namespace nd
 #include "os.h"
 #include "input.h"
 #include "achievements.h"
+#include "effects.h"
 #include "keybinds.h"
 #include "gpu_info.h"
 #include "photo.h"
@@ -284,9 +285,22 @@ namespace
     std::unique_ptr<xe::gpu::GraphicsSystem> s_graphics;
     uint32_t s_resolutionScale = 1;   // rendering resolution = 1280x720 x this
 
+#if GAME_ND
+    // The picture's shape if one is chosen (21:9 as such screens have it: 2560x1080), else 0.
+    float ChosenAspect()
+    {
+        const int pick = nd::options::Ultrawide();
+        return pick == 2 ? 64.0f / 27 : pick == 3 ? 32.0f / 9 : 0;
+    }
+#endif
+
     // Width / height of the main monitor (16:9 if unknown).
     float ScreenAspect()
     {
+#if GAME_ND
+        if (const float chosen = ChosenAspect(); chosen != 0)
+            return chosen;
+#endif
 #if XE_PLATFORM_WIN32
         int x, y, w, h;
         if (!nd::os::GameDisplayRect(x, y, w, h))
@@ -694,6 +708,11 @@ namespace
     {
         xe::gpu::nd_film_grain = float(nd::options::FilmGrain()) / 100.0f;
         xe::gpu::nd_force_aniso = nd::options::AnisotropicFiltering();
+#if GAME_ND
+        static_assert(nd::effects::kCount == xe::gpu::kNdEffectCount);
+        for (int i = 0; i < nd::effects::kCount; i++)
+            xe::gpu::nd_effect_strength[i] = float(nd::options::Effect(i)) / 100.0f;
+#endif
 #if ND_HAVE_D3D12
         xe::gpu::d3d12::nd_async_pipelines = nd::options::AsyncShaders();
         xe::gpu::d3d12::nd_brightness = nd::options::Brightness();
@@ -1861,6 +1880,14 @@ namespace
                 if (nd::options::ResolutionScale() != nd::options::RunningResolutionScale())
                     Note("Restart the game to change the resolution.");
             }
+#if GAME_ND
+            {
+                static const char* const kNames[] = { "16:9 (original)", "Automatic", "21:9", "32:9" };
+                int pick = nd::options::Ultrawide();
+                if (RowCombo("Picture shape", &pick, kNames, 4, "Wider screens see more at the sides. Menus stay in the middle. Sharpest after a restart."))
+                    nd::options::SetUltrawide(pick);
+            }
+#endif
 #if GAME_DS || GAME_FR
             {
                 bool wide = nd::options::Widescreen();
@@ -2028,8 +2055,8 @@ namespace
                 RowCombo("Screen filter", &nsf, kFilters, 10, "A look laid over the final picture. The menus here are not affected.");
                 if (nsf != 0)
                 {
-                    Row("Filter strength", "How strong the screen filter is.");
-                    Slider("##filterstrength", &nsfs, 0, 100, "%d%%");
+                    Row("Filter strength", "How strong the screen filter is. 100% is normal.");
+                    Slider("##filterstrength", &nsfs, 0, 200, "%d%%", 5);
                 }
                 if (nsf != sf || nsfs != sfs)
                 {
@@ -2095,6 +2122,30 @@ namespace
         }
 
 #if GAME_ND
+        // The game's own picture effects, 0 to 200% (effects.h).
+        void TabEffects()
+        {
+            if (!BeginRows("effects"))
+                return;
+            bool changed = false, ours = false;
+            for (int i = 0; i < nd::effects::kCount; i++)
+            {
+                const nd::effects::Effect& e = nd::effects::kEffects[i];
+                int now = nd::options::Effect(i), pick = now;
+                Row(e.name, e.help);
+                Slider(e.key, &pick, 0, nd::effects::kMax, "%d%%", nd::effects::kStep);
+                pick = (pick + nd::effects::kStep / 2) / nd::effects::kStep * nd::effects::kStep;
+                if (pick != now)
+                    nd::options::SetEffect(i, pick), changed = true;
+                ours |= pick != 100;
+            }
+            if (ours && RowButton("Effects", "Reset", "All of them back to the game's own."))
+                nd::options::ResetEffects(), changed = true;
+            if (changed)
+                ApplyPostProcessing();
+            EndRows();
+        }
+
         // The game's own development cheats and toughness (nd_cheats.cpp).
         void TabCheats()
         {
@@ -2331,6 +2382,9 @@ namespace
                 { "General", "Language, button prompts and saves.", [&] { TabGeneral(); } },
                 { "Display", "Window, resolution, field of view and camera.", [&] { TabDisplay(); } },
                 { "Graphics", "Anti-aliasing, scaling and the look of the picture.", [&] { TabGraphics(); } },
+#if GAME_ND
+                { "Effects", "The game's own effects, from 0 to 200%.", [&] { TabEffects(); } },
+#endif
 #if GAME_FR
                 { "Character", "Jet Brody's look.", [&] { TabCharacter(); } },
 #endif
@@ -3062,6 +3116,10 @@ namespace nd::renderer
         }
         xe::gpu::nd_film_grain = float(options::FilmGrain()) / 100.0f;
         xe::gpu::nd_force_aniso = options::AnisotropicFiltering();
+#if GAME_ND
+        for (int i = 0; i < nd::effects::kCount; i++)
+            xe::gpu::nd_effect_strength[i] = float(options::Effect(i)) / 100.0f;
+#endif
 #if ND_HAVE_D3D12
         xe::gpu::d3d12::nd_async_pipelines = options::AsyncShaders();
         xe::gpu::d3d12::nd_refresh_memory_every_frame = options::RefreshGpuMemory();
@@ -3357,6 +3415,17 @@ namespace nd::renderer
     static std::atomic<uint64_t> s_gameplayViewNs{ 0 };
     void NoteGameplayView() { s_gameplayViewNs.store(nd::os::MonotonicNs(), std::memory_order_relaxed); }
 
+#if GAME_ND
+    // The time step of the game's world (nd_mouselook.cpp): 0 exactly while paused.
+    static bool WorldPaused()
+    {
+        uint32_t step = 1;
+        if (uint8_t* base = s_memory ? s_memory->virtual_membase() : nullptr)
+            std::memcpy(&step, base + 0x828DF87C, 4);
+        return step == 0;
+    }
+#endif
+
     float DisplayAspect()
     {
         constexpr float k169 = 16.0f / 9.0f;
@@ -3372,7 +3441,12 @@ namespace nd::renderer
                 nd::renderer_host::Log(gameplay ? "Widescreen: gameplay view on" : "Widescreen: gameplay view off");
         }
 #else
+#if GAME_ND
+        // Films, loading screens and the title have no 3D scene: they stay 16:9.
+        const bool gameplay = xe::gpu::nd_scene_shown.load(std::memory_order_relaxed);
+#else
         constexpr bool gameplay = true;
+#endif
 #endif
 #if GAME_SH
         // NeverDead: the shape of the frame the game drew (its 1024x576 is
@@ -3398,16 +3472,39 @@ namespace nd::renderer
                 if (float(w) / float(h) > 4.0f)
                     w = h * 4;   // wider than 36:9 isn't worth it
             }
+#if GAME_ND
+            if (const float chosen = ChosenAspect(); chosen != 0)
+                w = uint32_t(1080 * chosen + 0.5f), h = 1080;   // with bars where the screen has another shape
+#endif
         }
+#endif
+#if GAME_ND
+        // The pause menu covers the scene with its own 16:9 picture: shown 16:9. The
+        // camera behind it keeps its wide view (its field of view is put back afterwards).
+        const float camera = float(w) / float(h);
+        if (WorldPaused() && xe::gpu::nd_backdrop_shown.load(std::memory_order_relaxed))
+            w = 1280, h = 720;
 #endif
         xe::gpu::nd_display_aspect_x.store(w, std::memory_order_relaxed);
         xe::gpu::nd_display_aspect_y.store(h, std::memory_order_relaxed);
+#if GAME_ND
+        xe::gpu::nd_picture_wide.store(float(w) / float(h) / k169, std::memory_order_relaxed);
+        return camera;
+#endif
         // The HUD (drawn after the final composite) stays 16:9 in the middle.
         // (NeverDead lays its Scaleform HUD out for the wider video mode itself.)
         xe::gpu::nd_hud_squeeze.store(!GAME_SH && nd::options::WidescreenHud() ? (16.0f / 9.0f) * float(h) / float(w) : 1.0f,
                                        std::memory_order_relaxed);
         xe::gpu::nd_hide_borders.store(nd::options::HideBorders(), std::memory_order_relaxed);
         return float(w) / float(h);
+    }
+
+    void RefreshOptions()
+    {
+#if XE_PLATFORM_WIN32
+        if (s_window && s_window->app)
+            s_window->app->CallInUIThreadDeferred([] { ApplyPostProcessing(); });
+#endif
     }
 
     void ToggleFullscreen()

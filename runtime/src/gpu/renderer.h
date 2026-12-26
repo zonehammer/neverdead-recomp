@@ -66,6 +66,8 @@ namespace nd::renderer
     // Width / height the game is shown at: 16:9, or the window's shape with the
     // widescreen option (never narrower than 16:9). Passes it on to the presenter.
     float DisplayAspect();
+    // The picture options, after a change made outside the F1 menu.
+    void RefreshOptions();
     // The game set up its 3D camera this frame (gameplay): only then does a wider
     // screen get the wide view (Conan, Fracture); menus and movies stay 16:9.
     void NoteGameplayView();

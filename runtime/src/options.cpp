@@ -1,6 +1,7 @@
 #include "game.h"
 #include "options.h"
 #include "photo.h"
+#include "effects.h"
 #include "keybinds.h"
 #include "gpu_info.h"
 #include "log.h"
@@ -38,7 +39,9 @@ namespace nd::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_noLimbLoss{ 0 }, s_infiniteHealth{ 0 }, s_toughness{ 100 }, s_cameraFov{ GAME_FR ? 52 : GAME_SH ? 100 : GAME_ND ? 77 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_cameraSpeed{ 100 }, s_cameraSpeedV{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ GAME_ND ? 1 : 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_noLimbLoss{ 0 }, s_infiniteHealth{ 0 }, s_toughness{ 100 }, s_cameraFov{ GAME_FR ? 52 : GAME_SH ? 100 : GAME_ND ? 77 : 65 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_cameraSpeed{ 100 }, s_cameraSpeedV{ 100 };
+        std::atomic<int> s_effects[effects::kCount] = { 100, 100, 100, 100, 100, 100, 100 };
+        static_assert(effects::kCount == 7);
         std::atomic<int> s_screenFilter{ 0 }, s_screenFilterStrength{ 100 }, s_rememberWindow{ 1 }, s_winX{ 0 }, s_winY{ 0 }, s_winW{ 0 }, s_winH{ 0 };
         // neverdead.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
@@ -260,6 +263,13 @@ namespace nd::options
             std::fprintf(f, "# fov: horizontal field of view in degrees at 16:9, 60-130 (90 = the game's own)\n");
             std::fprintf(f, "fov = %d\n", s_fov.load());
 #endif
+#if GAME_ND
+            std::fprintf(f, "# ultrawide: the picture's shape - 0 = 16:9, 1 = as wide as the screen or window, 2 = 21:9, 3 = 32:9\n");
+            std::fprintf(f, "ultrawide = %d\n", s_widescreen.load());
+            std::fprintf(f, "# effect_...: the game's own picture effects in percent, 0-200 (100 = the game's own, 0 = off)\n");
+            for (int i = 0; i < effects::kCount; i++)
+                std::fprintf(f, "%s = %d\n", effects::kEffects[i].key, s_effects[i].load());
+#endif
 #if GAME_WET || GAME_DS || GAME_FR || GAME_SH
             std::fprintf(f, "# widescreen: 1 = fill wider screens and windows (21:9, 32:9) instead of 16:9 with bars%s\n", GAME_SH ? "; restart" : "");
             std::fprintf(f, "widescreen = %d\n", s_widescreen.load());
@@ -357,7 +367,7 @@ namespace nd::options
             std::fprintf(f, "# remember_window: reopen the window at its last size and position (window_* below, 0 = not saved yet)\n");
             std::fprintf(f, "remember_window = %d\n", s_rememberWindow.load());
             std::fprintf(f, "window_x = %d\nwindow_y = %d\nwindow_width = %d\nwindow_height = %d\n", s_winX.load(), s_winY.load(), s_winW.load(), s_winH.load());
-            std::fprintf(f, "# screen_filter: 0 off, 1 Grindhouse (grain), 2 Immortal (drained, blood red kept), 3 Demon Hunter (comic), 4 Archive Reel (old film), 5 Arcade (CRT), 6 Night Vision, 7 Blood Rage, 8 Noir, 9 Vivid; strength 0-100\n");
+            std::fprintf(f, "# screen_filter: 0 off, 1 Grindhouse (grain), 2 Immortal (drained, blood red kept), 3 Demon Hunter (comic), 4 Archive Reel (old film), 5 Arcade (CRT), 6 Night Vision, 7 Blood Rage, 8 Noir, 9 Vivid; strength 0-200, 100 = as made\n");
             std::fprintf(f, "screen_filter = %d\nscreen_filter_strength = %d\n", s_screenFilter.load(), s_screenFilterStrength.load());
             std::fprintf(f, "show_fps = %d\n", s_showFps.load());
         }
@@ -566,7 +576,14 @@ namespace nd::options
                 else if (!std::strcmp(key, "gamma")) s_gamma = Clamp(value, 50, 150);
                 else if (!std::strcmp(key, "saturation")) s_saturation = Clamp(value, 0, 200);
                 else if (!std::strcmp(key, "fov")) s_fov = Clamp(value, 60, 130);
-                else if (!std::strcmp(key, "widescreen")) s_widescreen = value != 0;
+                else if (!GAME_ND && !std::strcmp(key, "widescreen")) s_widescreen = value != 0;   // NeverDead: did nothing, now ultrawide
+                else if (GAME_ND && !std::strcmp(key, "ultrawide")) s_widescreen = Clamp(value, 0, 3);
+                else if (!std::strncmp(key, "effect_", 7))
+                {
+                    for (int i = 0; i < effects::kCount; i++)
+                        if (!std::strcmp(key, effects::kEffects[i].key))
+                            s_effects[i] = Clamp(value, 0, effects::kMax);
+                }
                 else if (!std::strcmp(key, "widescreen_hud")) s_widescreenHud = value != 0;
                 else if (!std::strcmp(key, "hide_borders")) s_hideBorders = value != 0;
                 else if (!std::strcmp(key, "vsync")) s_vsync = value != 0;
@@ -601,7 +618,7 @@ namespace nd::options
                 else if (!std::strcmp(key, "window_width")) s_winW = Clamp(value, 0, 16384);
                 else if (!std::strcmp(key, "window_height")) s_winH = Clamp(value, 0, 16384);
                 else if (!std::strcmp(key, "screen_filter")) s_screenFilter = Clamp(value, 0, 9);
-                else if (!std::strcmp(key, "screen_filter_strength")) s_screenFilterStrength = Clamp(value, 0, 100);
+                else if (!std::strcmp(key, "screen_filter_strength")) s_screenFilterStrength = Clamp(value, 0, 200);
                 else if (!std::strcmp(key, "show_fps")) s_showFps = value != 0;
                 else if (!std::strcmp(key, "fps60")) s_fps = value ? 60 : 30;   // earlier versions
             }
@@ -621,7 +638,7 @@ namespace nd::options
         s_outfit = 0;
         s_hair = 0;
 #endif
-#if !(GAME_DS || GAME_FR || GAME_SH)
+#if !(GAME_DS || GAME_FR || GAME_SH || GAME_ND)
         s_widescreen = false;
 #endif
         s_hideBorders = false;
@@ -874,12 +891,26 @@ namespace nd::options
         s_winX = x; s_winY = y; s_winW = w; s_winH = h;
         Save();
     }
+    int Ultrawide() { return s_widescreen.load(std::memory_order_relaxed); }
+    void SetUltrawide(int v) { s_widescreen = Clamp(v, 0, 3); Save(); }
+    int Effect(int which) { return s_effects[Clamp(which, 0, effects::kCount - 1)].load(std::memory_order_relaxed); }
+    void SetEffect(int which, int percent)
+    {
+        s_effects[Clamp(which, 0, effects::kCount - 1)] = Clamp(percent, 0, effects::kMax);
+        Save();
+    }
+    void ResetEffects()
+    {
+        for (auto& e : s_effects)
+            e = 100;
+        Save();
+    }
     int ScreenFilter() { return s_screenFilter.load(std::memory_order_relaxed); }
     int ScreenFilterStrength() { return s_screenFilterStrength.load(std::memory_order_relaxed); }
     void SetScreenFilter(int filter, int strength)
     {
         s_screenFilter = Clamp(filter, 0, 9);
-        s_screenFilterStrength = Clamp(strength, 0, 100);
+        s_screenFilterStrength = Clamp(strength, 0, 200);
         Save();
     }
     bool AchievementPopups() { return s_achievementPopups.load() != 0; }

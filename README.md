@@ -24,8 +24,12 @@ What's done:
 - [x] FPS unlock: the game's own frame limiter follows the `fps` option (30, 40, 60 up to 360);
       videos always play at 30 FPS
 - [x] Field of view slider (50-170 degrees) in the F1 menu and the launcher
+- [x] Ultrawide (**Picture shape**: 16:9, Automatic, 21:9 or 32:9): play fills the screen and sees more at the sides,
+      the HUD keeps its shape in the middle; menus, loading screens and films stay 16:9
+- [x] Sliders from 0 to 200% for the game's own effects: bloom, depth of field, colour tint, ambient shadows, fog,
+      light shafts and light glow (100% = as the game made them)
 - [x] Button prompts: Automatic, Xbox, PlayStation or keyboard / mouse (drawn in, no PS3 disc needed)
-- [x] Screen filters with a strength slider, the same in the launcher and the F1 menu:
+- [x] Screen filters with a strength slider (0 to 200%), the same in the launcher and the F1 menu:
       Grindhouse, Immortal, Demon Hunter, Archive Reel, Arcade, Night Vision, Blood Rage,
       Noir and Vivid
 - [x] Fixed thin dark vertical lines at 2x / 3x resolution scale
