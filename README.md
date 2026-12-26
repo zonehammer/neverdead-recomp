@@ -30,14 +30,21 @@ The launcher:
 | | |
 |:---:|:---:|
 | <img src="docs/screenshots/launcher-general.jpg" alt="Launcher, General page"> | <img src="docs/screenshots/launcher-display.jpg" alt="Launcher, Display page"> |
-| <img src="docs/screenshots/launcher-effects.jpg" alt="Launcher, Effects page"> | <img src="docs/screenshots/launcher-controls.jpg" alt="Launcher, Controls page"> |
+| <img src="docs/screenshots/launcher-graphics.jpg" alt="Launcher, Graphics page"> | <img src="docs/screenshots/launcher-effects.jpg" alt="Launcher, Effects page"> |
+| <img src="docs/screenshots/launcher-controls.jpg" alt="Launcher, Controls page"> | <img src="docs/screenshots/launcher-cheats.jpg" alt="Launcher, Cheats page"> |
 
-The F1 menu over the running game, and the game itself:
+The F1 menu over the running game:
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/f1-menu.jpg" alt="The F1 menu over the game"> | <img src="docs/screenshots/gameplay.jpg" alt="Bryce in the Asylum"> |
-| <img src="docs/screenshots/prologue.jpg" alt="The Prologue"> | <img src="docs/screenshots/prompts.jpg" alt="Mouse and keyboard prompts"> |
+| <img src="docs/screenshots/f1-menu.jpg" alt="The F1 menu over the game"> | <img src="docs/screenshots/f1-effects.jpg" alt="The F1 menu, Effects page"> |
+
+The game:
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/prologue.jpg" alt="The Prologue"> | <img src="docs/screenshots/gameplay.jpg" alt="Bryce in the Asylum"> |
+| <img src="docs/screenshots/prompts.jpg" alt="Keyboard prompts in the Prologue"> | <img src="docs/screenshots/cutscene.jpg" alt="A story scene in the Prologue"> |
 
 At 21:9:
 
