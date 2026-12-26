@@ -24,6 +24,7 @@ namespace nd
 #include "input.h"
 #include "achievements.h"
 #include "effects.h"
+#include "splash_art.h"
 #include "keybinds.h"
 #include "gpu_info.h"
 #include "photo.h"
@@ -34,6 +35,7 @@ namespace nd
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_STATIC
@@ -565,6 +567,12 @@ namespace
         return raw;
     }
 
+    // The splash: the project's picture over the window while the game starts behind it.
+    constexpr double kSplashShown = 4.0, kSplashFade = 0.8;
+    bool s_splash = false;
+    std::chrono::steady_clock::time_point s_splashStart{};   // its first picture on the screen
+    std::unique_ptr<xe::ui::ImmediateTexture> s_splashPicture;
+
     // The F1 menu's paint (launcher/ink.h). Painted on another thread as the game
     // starts, made into textures the first time the menu opens (UI thread).
     constexpr float kInkScale = 1.5f;   // the strokes' and boxes' pixels per unit of the 1920 x 1080 layout
@@ -767,6 +775,9 @@ namespace
                 ImGui::End();
             }
 
+            if (s_splash)
+                DrawSplash(io);
+
             DrawPopup(io, scale);
 
             if (s_overlayOpen)
@@ -781,12 +792,44 @@ namespace
                 DrawPhoto(io, scale);
             }
 
-            if (!s_overlayOpen && !nd::options::ShowFps() && !PopupPending() && s_quitHold < 0 &&
+            if (!s_overlayOpen && !nd::options::ShowFps() && !s_splash && !PopupPending() && s_quitHold < 0 &&
                 !nd::photo::Active() && nd::photo::Toast().empty())
                 Close();
         }
 
     private:
+        static void DrawSplash(ImGuiIO& io)
+        {
+            const auto now = std::chrono::steady_clock::now();
+            if (s_splashStart == std::chrono::steady_clock::time_point{})
+            {
+                int w = 0, h = 0, n = 0;
+                if (stbi_uc* rgba = stbi_load_from_memory(nd::splash_art::Data(), int(nd::splash_art::Size()), &w, &h, &n, 4))
+                {
+                    s_splashPicture = s_immediateDrawer->CreateTexture(uint32_t(w), uint32_t(h), xe::ui::ImmediateTextureFilter::kLinear, false, rgba);
+                    stbi_image_free(rgba);
+                }
+                s_splashStart = now;
+                nd::renderer_host::Log("Splash: on screen");
+            }
+            const double t = std::chrono::duration<double>(now - s_splashStart).count();
+            if (t >= kSplashShown + kSplashFade || !s_splashPicture)
+            {
+                s_splash = false;
+                s_splashPicture.reset();
+                nd::renderer_host::Log("Splash: gone");
+                return;
+            }
+            // The whole window, black where its shape differs from the picture's (16:9).
+            const float a = float(std::clamp(1.0 - (t - kSplashShown) / kSplashFade, 0.0, 1.0));
+            const ImVec2 d = io.DisplaySize;
+            const float w = std::min(d.x, d.y * 1672 / 941), h = w * 941 / 1672;
+            ImDrawList* dl = ImGui::GetForegroundDrawList();
+            dl->AddRectFilled(ImVec2(0, 0), d, IM_COL32(0, 0, 0, int(a * 255)));
+            dl->AddImage(reinterpret_cast<ImTextureID>(s_splashPicture.get()), ImVec2((d.x - w) * 0.5f, (d.y - h) * 0.5f),
+                         ImVec2((d.x + w) * 0.5f, (d.y + h) * 0.5f), ImVec2(0, 0), ImVec2(1, 1), IM_COL32(255, 255, 255, int(a * 255)));
+        }
+
         // Controller navigation for the F1 menu: every connected controller drives it
         // (d-pad or left stick: in the sections up / down choose one, right or A goes into
         // its options; there up / down move through them and on to the buttons at the
@@ -2630,7 +2673,7 @@ namespace
     {
         if (!s_imgui)
             return;
-        if (!s_overlay && (s_overlayOpen || nd::options::ShowFps() || PopupPending() || s_quitHold >= 0 ||
+        if (!s_overlay && (s_overlayOpen || nd::options::ShowFps() || s_splash || PopupPending() || s_quitHold >= 0 ||
                            nd::photo::Active() || !nd::photo::Toast().empty()))
             s_overlay = new OverlayDialog(s_imgui.get());
     }
@@ -2651,6 +2694,7 @@ namespace
         LoadOverlayFonts(s_imgui->GetIO());   // before the font texture is built
         s_imgui->SetPresenterAndImmediateDrawer(presenter, s_immediateDrawer.get());
         ApplyPostProcessing();
+        s_splash = !std::getenv("ND_NO_SPLASH");
         if (nd::options::Fullscreen())
             s_window->app->CallInUIThreadDeferred([] { s_window->window->SetFullscreen(true); });
         UpdateOverlay();

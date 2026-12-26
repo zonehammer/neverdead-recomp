@@ -28,6 +28,7 @@ What's done:
       the HUD keeps its shape in the middle; menus, loading screens and films stay 16:9
 - [x] Sliders from 0 to 200% for the game's own effects: bloom, depth of field, colour tint, ambient shadows, fog,
       light shafts and light glow (100% = as the game made them)
+- [x] Splash screen while the game starts (4 seconds, then it fades; `ND_NO_SPLASH=1` turns it off)
 - [x] Button prompts: Automatic, Xbox, PlayStation or keyboard / mouse (drawn in, no PS3 disc needed)
 - [x] Screen filters with a strength slider (0 to 200%), the same in the launcher and the F1 menu:
       Grindhouse, Immortal, Demon Hunter, Archive Reel, Arcade, Night Vision, Blood Rage,

@@ -65,6 +65,10 @@ else()
 endif()
 
 add_executable(NeverDeadRecomp ${ND_RUNTIME_SOURCES} ${ND_STUBS_CPP})
+# The splash picture, inside the program (splash_art.cpp).
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/splash_art.cpp PROPERTIES
+                            COMPILE_DEFINITIONS "ND_SPLASH_FILE=\"${CMAKE_SOURCE_DIR}/launcher/splash.jpg\""
+                            OBJECT_DEPENDS "${CMAKE_SOURCE_DIR}/launcher/splash.jpg")
 if(WIN32)
     # The game's icon (launcher/game.ico): the exe and its window (Xenia loads MAINICON).
     target_sources(NeverDeadRecomp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/neverdeadrecomp.rc)
