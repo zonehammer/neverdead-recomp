@@ -59,7 +59,7 @@ At 21:9:
 | | |
 |---|---|
 | **Frame rate** | 30 (the game's own and the default), 40, 60, 120 and up to 360 or your monitor's rate; films always play at 30 |
-| **Resolution** | 720p, 1440p or 4K |
+| **Resolution** | 720p, 1440p or 4K settings; the game draws its scene at 1120x640, so they render it at 1120x640, 2240x1280 and 3360x1920 |
 | **Ultrawide** | 21:9 and 32:9 with a wider view and nothing stretched, fitted to your screen or window, or chosen by hand. The HUD keeps its shape in the middle; menus, loading screens and films stay 16:9 |
 | **Field of view** | 50 to 170 degrees (the game's own is 77), changes straight away |
 | **V-Sync and pacing** | Even frame pacing with V-Sync on fixed-refresh screens, such as 40 FPS at 120 Hz |
@@ -69,7 +69,7 @@ At 21:9:
 | **Game effects** | Sliders from 0 to 200% for bloom, depth of field, colour tint, ambient shadows, fog, light shafts and light glow; 100% is the game's own look |
 | **Screen filters** | Grindhouse, Immortal, Demon Hunter, Archive Reel, Arcade, Night Vision, Blood Rage, Noir and Vivid, each from 0 to 200% |
 | **Picture** | FXAA and SMAA, AMD FSR and CAS, NVIDIA NIS, 16x texture filtering, brightness, contrast, gamma and colour |
-| **Controls** | Controllers with vibration, a controller test, and key bindings for keyboard and mouse |
+| **Controls** | Controllers with vibration, a controller test, and key bindings for keyboard and mouse, with two keys per action |
 | **Cheats** | No limb loss, infinite health, no damage, infinite ammo and kill all enemies, for Bryce only, all off unless you turn them on. **Toughness** (100 to 400%) makes Bryce take less damage, so limbs come off less often |
 | **Fixes** | Correct lighting on the fast render path, and no thin dark lines at 1440p and 4K |
 | **Launcher and F1 menu** | In the style of the game's own Options pages; both work with a controller (hold Back + Start to open the F1 menu) and fit a 720p screen |
@@ -82,12 +82,18 @@ At 21:9:
 
 - **Tested for 1.3.0:** the new features were checked in the Prologue and the start of the Asylum, at 16:9, 21:9 and 32:9.
 - **On a handheld:** a few levels have been completed on a ROG Ally with the Handheld preset, and it plays well so far.
-- **Not confirmed yet:** later levels at ultrawide, the markers on enemies and objects at ultrawide, the new 1.3.0
+- **Tested for 1.3.1:** the sharper picture was checked in the Prologue.
+- **Not confirmed yet:** the 1.3.1 picture fix in later levels, at ultrawide and with Vulkan; later levels at ultrawide, the markers on enemies and objects at ultrawide, the new 1.3.0
   features on Linux, and the game speed at 40 and 120 FPS through a whole level.
 
 Please [report](https://github.com/zonehammer/neverdead-recomp/issues) what you find.
 
 ## What's new
+
+**1.3.1**
+- **Sharper picture at 1440p and 4K:** the scene came out at close to 720p at those settings. It now has the full detail.
+- **Skip intro movies works:** the Rebellion logo is skipped, without its sound.
+- **Two keys per action:** changing one key no longer removes the other, in the launcher and the F1 menu.
 
 **1.3.0**
 - **Ultrawide:** 21:9 and 32:9, in the launcher and the F1 menu (Display, Picture shape).
