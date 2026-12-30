@@ -24128,10 +24128,10 @@ index deb1b76f9..f50ebc555 100644
                           uint32_t draw_resolution_scale_x,
                           uint32_t draw_resolution_scale_y,
 diff --git a/src/xenia/gpu/dxbc_shader_translator.cc b/src/xenia/gpu/dxbc_shader_translator.cc
-index 96b7759e6..883089161 100644
+index 96b7759e6..be646626a 100644
 --- a/src/xenia/gpu/dxbc_shader_translator.cc
 +++ b/src/xenia/gpu/dxbc_shader_translator.cc
-@@ -727,10 +727,59 @@ void DxbcShaderTranslator::StartPixelShader() {
+@@ -727,10 +727,72 @@ void DxbcShaderTranslator::StartPixelShader() {
        // Revert resolution scale - after truncating, so if the pixel position
        // is passed to tfetch (assuming the game doesn't round it by itself),
        // it will be sampled with higher resolution too.
@@ -24153,15 +24153,17 @@ index 96b7759e6..883089161 100644
 +               dxbc::Src::LF(nd_inv_x, nd_inv_y, 1.0f, 1.0f),
 +               dxbc::Src::LF(0.5f * nd_inv_x - 0.5f, 0.5f * nd_inv_y - 0.5f,
 +                             0.0f, 0.0f));
-+      // NeverDead: one pixel shader (DCACA25EAC9E7935) needs the guest pixel
-+      // the host pixel belongs to, never the previous one: with the
-+      // (host + 0.5) / scale - 0.5 above, the left host column of guest pixel
-+      // n gets n - 0.25 at 2x, and at the 40-pixel EDRAM half-tile seams that
-+      // left dark vertical lines through the characters at 2x / 3x. So for
-+      // it, at least floor((host + 0.5) / scale). Not for every shader: that
-+      // makes point-sampled full-screen passes read the same host texel for
-+      // both columns of a guest pixel, halving the horizontal detail.
-+      bool nd_clamp = current_shader().ucode_data_hash() ==
++      // NeverDead: at the 40-pixel EDRAM half-tile seams, its HDR pass
++      // (DCACA25EAC9E7935), which draws the whole scene, needs the guest
++      // pixel the host pixel belongs to, never the previous one: with
++      // the (host + 0.5) / scale - 0.5 above, the left host column of guest
++      // pixel n gets n - 0.25 at 2x, which left dark vertical lines through
++      // the characters at 2x / 3x. So at least floor((host + 0.5) / scale),
++      // but only in the guest columns that start such a half. Anywhere else it
++      // would make several host pixels read the same texel, and as the whole
++      // scene goes through this pass, the picture came out at close to 720p.
++      bool nd_clamp = (resolution_scaled_axes & 0b0001) &&
++                      current_shader().ucode_data_hash() ==
 +                      UINT64_C(0xDCACA25EAC9E7935);
 +      if (nd_clamp) {
 +        uint32_t nd_g = PushSystemTemp();
@@ -24175,6 +24177,17 @@ index 96b7759e6..883089161 100644
 +                 dxbc::Src::LF(0.5f * nd_inv_x, 0.5f * nd_inv_y, 0.0f, 0.0f));
 +        a_.OpRoundNI(dxbc::Dest::R(nd_g, resolution_scaled_axes),
 +                     dxbc::Src::R(nd_g));
++        // z = whether the guest column is a multiple of 40 (the quarter of a
++        // pixel keeps the comparison clear of rounding). Otherwise, and for
++        // rows, only not below 0.
++        a_.OpMAd(dxbc::Dest::R(nd_g, 0b0100), dxbc::Src::R(nd_g, dxbc::Src::kXXXX),
++                 dxbc::Src::LF(1.0f / 40.0f), dxbc::Src::LF(0.25f / 40.0f));
++        a_.OpFrc(dxbc::Dest::R(nd_g, 0b0100), dxbc::Src::R(nd_g, dxbc::Src::kZZZZ));
++        a_.OpLT(dxbc::Dest::R(nd_g, 0b0100), dxbc::Src::R(nd_g, dxbc::Src::kZZZZ),
++                dxbc::Src::LF(0.75f / 40.0f));
++        a_.OpMovC(dxbc::Dest::R(nd_g, 0b0001), dxbc::Src::R(nd_g, dxbc::Src::kZZZZ),
++                  dxbc::Src::R(nd_g, dxbc::Src::kXXXX), dxbc::Src::LF(0.0f));
++        a_.OpMov(dxbc::Dest::R(nd_g, 0b0010), dxbc::Src::LF(0.0f));
 +        a_.OpMax(dxbc::Dest::R(param_gen_temp, resolution_scaled_axes),
 +                 dxbc::Src::R(param_gen_temp), dxbc::Src::R(nd_g));
 +        PopSystemTemp();
