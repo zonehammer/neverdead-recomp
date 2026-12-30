@@ -553,6 +553,19 @@ namespace
                     SetIntroMoviePlaying(false);
             }
 #endif
+#if GAME_ND
+            // The Konami logo is a still picture, up from about here until
+            // rebellion.bik opens: skip_intro presses Start through it too.
+            if (ext == ".guibe")
+            {
+                std::string file = r.host.filename().string();
+                for (auto& c : file)
+                    c = char(std::tolower((unsigned char)c));
+                static std::atomic<bool> started{ false };
+                if (file == "loadinginitial.guibe" && !started.exchange(true))
+                    SetIntroMoviePlaying(true);
+            }
+#endif
             // The logo and legal movies at startup: skip_intro presses a button
             // to skip them (a missing movie is a "dirty disc" to the game).
             if (ext == ".bik")
