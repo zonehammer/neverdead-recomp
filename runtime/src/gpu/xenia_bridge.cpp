@@ -1101,11 +1101,12 @@ namespace
                 ImGui::SetScrollY(std::clamp(ImGui::GetScrollY() + s_padScroll, 0.0f, ImGui::GetScrollMaxY()));
         }
 
-        // Keyboard bindings: click an action, press a key. Right click clears it.
+        // Keyboard bindings, two keys per action: click one, press a key. Right click
+        // clears it. The action's other keys stay as they are.
         static void DrawKeyboard()
         {
             namespace kb = nd::keybinds;
-            static int capture = -1;
+            static int capture = -1, captureSlot = 0;   // the action and which of its keys
             static bool held[kb::kKeyCount];
             static bool openKeys = false;
             BeginRows("bindings");
@@ -1127,7 +1128,7 @@ namespace
                     bool down = (GetAsyncKeyState(kb::kKeys[k].vk) & 0x8000) != 0;
                     if (down && !held[k] && capture >= 0)
                     {
-                        nd::options::SetKeyBinding(capture, kb::kKeys[k].name);
+                        nd::options::SetKeyBinding(capture, kb::WithKey(nd::options::KeyBinding(capture), captureSlot, kb::kKeys[k].name));
                         capture = -1;
                     }
                     held[k] = down;
@@ -1136,32 +1137,36 @@ namespace
 #endif
             const float indent = U(kTextX);
             ImGui::Indent(indent);
-            if (ImGui::BeginTable("keys", 4, ImGuiTableFlags_SizingFixedFit))
+            if (ImGui::BeginTable("keys", 1 + kb::kKeySlots, ImGuiTableFlags_SizingFixedFit))
             {
                 for (int i = 0; i < kb::kActionCount; i++)
                 {
-                    if (i % 2 == 0)
-                        ImGui::TableNextRow();
+                    ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     ImGui::AlignTextToFramePadding();
                     ImGui::TextUnformatted(kb::kActions[i].label);
-                    ImGui::TableNextColumn();
-                    std::string keys = nd::options::KeyBinding(i);
-                    std::string text = capture == i ? "Press a key..." : keys.empty() ? "NONE" : keys;
-                    text += "##key" + std::to_string(i);
-                    if (ImGui::Button(text.c_str(), ImVec2(ImGui::GetFontSize() * 8.4f, 0)))
+                    const std::vector<std::string> keys = kb::Names(nd::options::KeyBinding(i));
+                    for (int slot = 0; slot < kb::kKeySlots; slot++)
                     {
-                        capture = capture == i ? -1 : i;
+                        ImGui::TableNextColumn();
+                        const bool waiting = capture == i && captureSlot == slot;
+                        std::string text = waiting ? "Press a key..." : slot < int(keys.size()) ? keys[slot] : "-";
+                        text += "##key" + std::to_string(i) + "_" + std::to_string(slot);
+                        if (ImGui::Button(text.c_str(), ImVec2(ImGui::GetFontSize() * 8.4f, 0)))
+                        {
+                            capture = waiting ? -1 : i;
+                            captureSlot = slot;
 #if XE_PLATFORM_WIN32
-                        for (int k = 0; k < kb::kKeyCount; k++)
-                            held[k] = (GetAsyncKeyState(kb::kKeys[k].vk) & 0x8000) != 0;
+                            for (int k = 0; k < kb::kKeyCount; k++)
+                                held[k] = (GetAsyncKeyState(kb::kKeys[k].vk) & 0x8000) != 0;
 #endif
-                    }
-                    Stop(i % 2);
-                    if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
-                    {
-                        nd::options::SetKeyBinding(i, "NONE");
-                        capture = -1;
+                        }
+                        Stop(slot);
+                        if (ImGui::IsItemClicked(ImGuiMouseButton_Right))
+                        {
+                            nd::options::SetKeyBinding(i, kb::WithKey(nd::options::KeyBinding(i), slot, "NONE"));
+                            capture = -1;
+                        }
                     }
                 }
                 ImGui::EndTable();
@@ -1210,7 +1215,7 @@ namespace
                 capture = -1;
             }
             Stop();
-            ImGui::TextDisabled("Click, then press a key; right click clears. Two keys: neverdead.ini key_* = Q, F");
+            ImGui::TextDisabled("Each action can have two keys. Click one, then press a key; right click clears it.");
             ImGui::Unindent(indent);
         }
 

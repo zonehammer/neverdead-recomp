@@ -125,8 +125,9 @@ namespace
         kHelp, kTabFirst,   // the sections, in order
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
         kEffectFirst = 600,                    // one slider per effect (effects.h)
-        kKeyFirst = 300,                       // one combo per keybinds action
+        kKeyFirst = 300,                       // one combo per keybinds action (its first key)
         kKeysOk = kKeyFirst + nd::keybinds::kActionCount, kKeysReset, kKeysCancel,
+        kKey2First = 350,                      // ... and its second key
         kMouseFirst = 400,                     // one combo per mouse button
     };
 
@@ -161,11 +162,13 @@ namespace
     std::wstring Wide(const std::string& s) { return std::wstring(s.begin(), s.end()); }
 
     // ---- Keyboard bindings window ----
-    // Each action gets a list of the key names; a binding the list doesn't have
-    // (two keys, "Q, F") is shown as an extra item so it survives unchanged.
-    void SelectKey(int action, const std::string& value)
+    // Each action gets two lists of the key names. A name the lists don't have is
+    // shown as an extra item, and keys past the second (neverdead.ini can list
+    // more) are kept here, so both survive unchanged.
+    std::vector<std::string> s_moreKeys[nd::keybinds::kActionCount];
+
+    void SelectKeyIn(HWND c, const std::string& value)
     {
-        HWND c = KeyItem(kKeyFirst + action);
         SendMessageW(c, CB_RESETCONTENT, 0, 0);
         SendMessageW(c, CB_ADDSTRING, 0, LPARAM(L"NONE"));
         int sel = 0;
@@ -183,9 +186,16 @@ namespace
         SendMessageW(c, CB_SETCURSEL, WPARAM(sel), 0);
     }
 
-    std::string SelectedKey(int action)
+    void SelectKey(int action, const std::string& value)
     {
-        HWND c = KeyItem(kKeyFirst + action);
+        std::vector<std::string> names = nd::keybinds::Names(value);
+        SelectKeyIn(KeyItem(kKeyFirst + action), names.size() > 0 ? names[0] : "NONE");
+        SelectKeyIn(KeyItem(kKey2First + action), names.size() > 1 ? names[1] : "NONE");
+        s_moreKeys[action].assign(names.begin() + std::min<size_t>(names.size(), 2), names.end());
+    }
+
+    std::string SelectedKeyIn(HWND c)
+    {
         int sel = int(SendMessageW(c, CB_GETCURSEL, 0, 0));
         wchar_t text[64] = {};
         if (sel >= 0)
@@ -194,6 +204,14 @@ namespace
         for (wchar_t* p = text; *p; p++)
             out += char(*p);
         return out.empty() ? "NONE" : out;
+    }
+
+    std::string SelectedKey(int action)   // "Q, F"
+    {
+        std::string all = SelectedKeyIn(KeyItem(kKeyFirst + action)) + "," + SelectedKeyIn(KeyItem(kKey2First + action));
+        for (auto& name : s_moreKeys[action])
+            all += "," + name;
+        return nd::keybinds::Join(nd::keybinds::Names(all));
     }
 
     // Mouse button combos: the controller button each one presses.
@@ -282,7 +300,7 @@ namespace
             return;
         constexpr int kRows = (nd::keybinds::kActionCount + 1) / 2;
         constexpr int kMouseRows = 3;   // five mouse buttons, two per row, under a heading
-        RECT rc{ 0, 0, S(560), S(kRows * 30 + 64 + 28 + kMouseRows * 30) };
+        RECT rc{ 0, 0, S(720), S(kRows * 30 + 64 + 28 + kMouseRows * 30) };
         DWORD style = WS_POPUP | WS_CAPTION | WS_SYSMENU;
         AdjustWindowRect(&rc, style, FALSE);
         RECT owner;
@@ -295,9 +313,10 @@ namespace
         s_parent = s_keysWindow;
         for (int i = 0; i < nd::keybinds::kActionCount; i++)
         {
-            int x = (i % 2) * 280 + 12, y = (i / 2) * 30 + 12;
+            int x = (i % 2) * 354 + 12, y = (i / 2) * 30 + 12;
             Make(L"STATIC", Wide(nd::keybinds::kActions[i].label).c_str(), SS_LEFT, x, y + 3, 120, 18, 0);
-            Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x + 124, y, 136, 300, kKeyFirst + i);
+            Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x + 124, y, 104, 300, kKeyFirst + i);
+            Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x + 234, y, 104, 300, kKey2First + i);
             std::string key = std::string("key_") + nd::keybinds::kActions[i].id;
             SelectKey(i, s_ini.GetString(key, nd::keybinds::kActions[i].fallback));
         }
@@ -305,15 +324,15 @@ namespace
         Make(L"STATIC", L"Mouse buttons (each presses a controller button)", SS_LEFT, 12, my, 400, 18, 0);
         for (int b = 0; b < 5; b++)
         {
-            int x = (b % 2) * 280 + 12, y = my + 24 + (b / 2) * 30;
+            int x = (b % 2) * 354 + 12, y = my + 24 + (b / 2) * 30;
             Make(L"STATIC", Wide(nd::keybinds::kMouseButtons[b].label).c_str(), SS_LEFT, x, y + 3, 120, 18, 0);
-            Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x + 124, y, 136, 300, kMouseFirst + b);
+            Make(L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL, x + 124, y, 214, 300, kMouseFirst + b);
             SelectMouse(b, s_ini.GetString(nd::keybinds::kMouseButtons[b].id, nd::keybinds::kMouseButtons[b].fallback));
         }
         int by = my + 24 + kMouseRows * 30 + 4;
         Make(L"BUTTON", L"Reset to defaults", BS_PUSHBUTTON | WS_TABSTOP, 12, by, 140, 28, kKeysReset);
-        Make(L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, 338, by, 100, 28, kKeysOk);
-        Make(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 448, by, 100, 28, kKeysCancel);
+        Make(L"BUTTON", L"OK", BS_DEFPUSHBUTTON | WS_TABSTOP, 496, by, 100, 28, kKeysOk);
+        Make(L"BUTTON", L"Cancel", BS_PUSHBUTTON | WS_TABSTOP, 606, by, 100, 28, kKeysCancel);
         s_parent = s_window;
         EnableWindow(s_window, FALSE);
         ShowWindow(s_keysWindow, SW_SHOW);

@@ -9,6 +9,7 @@
 #include "memory.h"
 #include "log.h"
 #include "options.h"
+#include "input.h"
 
 #include <algorithm>
 #include <TinySHA1.hpp>
@@ -293,6 +294,10 @@ GUEST_IMPORT(XAudioUnregisterRenderDriverClient)
 // XAudioSubmitRenderDriverFrame(driver, samples): 6 channels x 256 big-endian floats.
 GUEST_IMPORT(XAudioSubmitRenderDriverFrame)
 {
+    // skip_intro: the logo is silent for the moment it takes to skip.
+    if (SkippingIntro())
+        for (uint32_t i = 0; i < 6 * 256; i++)
+            St32(Arg(ctx, 1) + i * 4, 0);
     if (apu::Output* out = OutputForDriver(Arg(ctx, 0)))
         apu::SubmitFrame(out, Arg(ctx, 1));
     // ND_AUDIO_DEBUG: log the loudest sample of the mix every ~5 s.

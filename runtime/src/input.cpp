@@ -1110,10 +1110,12 @@ namespace nd
     {
         if (playing && !s_introPlaying)
             s_introSince = SinceStart();
-        if (playing != s_introPlaying.load())
-            Log(playing ? "Skip intro: pressing A through the startup logos" : "Skip intro: done");
+        if (playing != s_introPlaying.load() && options::SkipIntro())
+            Log(playing ? "Skip intro: skipping the startup logo" : "Skip intro: done");
         s_introPlaying = playing;
     }
+
+    bool SkippingIntro() { return s_introPlaying && options::SkipIntro(); }
 
 #ifdef _WIN32
     namespace
@@ -1425,14 +1427,15 @@ namespace nd
 
         uint16_t extra = 0;
         int16_t klx = 0, kly = 0, krx = 0, kry = 0;
-        // skip_intro: A taps (0.1 s every 0.4 s) while a startup logo movie plays.
+        // skip_intro: taps (0.1 s every 0.4 s) while a startup logo movie plays.
+        // NeverDead's logo ignores A; Start skips it.
         if (s_introPlaying && options::SkipIntro())
         {
             double t = SinceStart() - s_introSince;
             if (t > 30)   // never longer than any intro (in case the end is never seen)
                 s_introPlaying = false;
             if (t > 0.3 && std::fmod(t, 0.4) < 0.1)
-                extra |= kA;
+                extra |= GAME_ND ? kStart : kA;
         }
         uint16_t scripted = 0;
         s_scriptRunning = Auto().Now(scripted, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);

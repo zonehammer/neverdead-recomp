@@ -317,7 +317,7 @@ namespace nd::options
             std::fprintf(f, "# skin_colour: Jet's skin - 0 original, 1 pale, 2 tan, 3 brown, 4 dark, 5 alien green, 6 alien blue, 7 alien grey, 8 alien purple, 9 alien red, 10 gold, 11 inferno\n");
             std::fprintf(f, "skin_colour = %d\n", s_skin.load());
 #endif
-            std::fprintf(f, "# skip_intro: 1 = straight to the title screen (no logo / legal movies at startup)\n");
+            std::fprintf(f, "# skip_intro: 1 = skip the logo movie at startup\n");
             std::fprintf(f, "skip_intro = %d\n", s_skipIntro.load());
             std::fprintf(f, "# anisotropic_filtering: 1 = 16x (sharper floors and walls at an angle), 0 = as the game sets it\n");
             std::fprintf(f, "anisotropic_filtering = %d\n", s_aniso.load());

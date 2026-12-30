@@ -186,7 +186,7 @@ namespace
     // Movie files open (any format): the pause menu's quit hint stays off.
     std::atomic<int> s_openMovies{ 0 };
 
-    // Startup logo movies open now (input.cpp presses A through them with skip_intro).
+    // Startup logo movies open now (input.cpp skips them with skip_intro).
     void IntroMovie(bool open)
     {
         static std::atomic<int> s_open{ 0 };
@@ -553,8 +553,8 @@ namespace
                     SetIntroMoviePlaying(false);
             }
 #endif
-            // The logo and legal movies at startup: skip_intro presses A
-            // through them (a missing movie is a "dirty disc" to the game).
+            // The logo and legal movies at startup: skip_intro presses a button
+            // to skip them (a missing movie is a "dirty disc" to the game).
             if (ext == ".bik")
             {
                 std::string file = r.host.filename().string();
@@ -563,6 +563,8 @@ namespace
 #if GAME_WET
                 if (file == "bethesda_logo.bik" || file == "a2m_logo.bik" || file == "variouslogos.bik" ||
                     file == "bethsofta2m_legaltext.bik")
+#elif GAME_ND
+                if (file == "rebellion.bik")
 #else
                 if (file == "thq_logo_hd.bik" || file == "paradoxcp_logo.bik" || file == "nsi_logo.bik" ||
                     file == "title_legal.bik")

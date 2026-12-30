@@ -94,6 +94,64 @@ namespace nd::keybinds
         return nullptr;
     }
 
+    // The menus show this many keys per action; neverdead.ini can list more.
+    inline constexpr int kKeySlots = 2;
+
+    // "Q, F" -> { "Q", "F" }: upper case, without spaces, NONE and repeats.
+    inline std::vector<std::string> Names(const std::string& text)
+    {
+        std::vector<std::string> out;
+        size_t i = 0;
+        while (i <= text.size())
+        {
+            size_t j = text.find(',', i);
+            if (j == std::string::npos)
+                j = text.size();
+            std::string name;
+            for (size_t k = i; k < j; k++)
+                if (!std::isspace(static_cast<unsigned char>(text[k])))
+                    name += char(std::toupper(static_cast<unsigned char>(text[k])));
+            bool skip = name.empty() || name == "NONE";
+            for (auto& n : out)
+                skip = skip || n == name;
+            if (!skip)
+                out.push_back(name);
+            i = j + 1;
+        }
+        return out;
+    }
+
+    // { "Q", "F" } -> "Q, F" ("NONE" if there are none).
+    inline std::string Join(const std::vector<std::string>& names)
+    {
+        std::string out;
+        for (auto& n : names)
+            out += (out.empty() ? "" : ", ") + n;
+        return out.empty() ? "NONE" : out;
+    }
+
+    // The binding with one of its keys replaced (or added, past the last one);
+    // the other keys stay. "NONE" removes that key.
+    inline std::string WithKey(const std::string& text, int slot, const std::string& key)
+    {
+        std::vector<std::string> names = Names(text);
+        const bool has = slot >= 0 && slot < int(names.size());
+        if (key.empty() || key == "NONE")
+        {
+            if (has)
+                names.erase(names.begin() + slot);
+            return Join(names);
+        }
+        for (int i = 0; i < int(names.size()); i++)
+            if (i != slot && names[i] == key)
+                return Join(names);   // already bound to this action
+        if (has)
+            names[slot] = key;
+        else
+            names.push_back(key);
+        return Join(names);
+    }
+
     // "Q, F" -> the keys' virtual-key codes (unknown names and NONE are skipped).
     inline std::vector<int> Parse(const std::string& text)
     {
