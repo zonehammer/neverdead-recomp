@@ -19,10 +19,6 @@
   <a href="https://github.com/zonehammer/neverdead-recomp/issues">Report a problem</a>
 </p>
 
-<p align="center">
-  <a href="https://ko-fi.com/zonehammer"><img src="docs/ko-fi.svg" alt="Brought back a favourite? These ports are free. If you're having fun, buy me a coffee and help fuel the next one: ko-fi.com/zonehammer" width="100%"></a>
-</p>
-
 > [!IMPORTANT]
 > **This repository contains no game data.** You need your own copy of NeverDead
 > for Xbox 360. Setup extracts your disc and builds the game on your PC.
@@ -205,3 +201,8 @@ NeverDead Recompiled's own code is released under the [MIT licence](LICENSE); th
 third-party projects keep their own licences. This project contains no game code or assets
 and is intended for people who own a legitimate copy of NeverDead. It is not affiliated
 with or endorsed by Konami or Rebellion. NeverDead is a trademark of its owners.
+
+<p align="center">
+  Enjoying this port? You can help fuel the next one.<br><br>
+  <a href="https://ko-fi.com/zonehammer"><img src="docs/ko-fi-small.svg" alt="Support me on Ko-fi" width="230"></a>
+</p>
